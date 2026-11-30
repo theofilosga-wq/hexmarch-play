@@ -4133,7 +4133,7 @@ function useAbility(u,k,q,r,dest){
     case 'overload':{const area=shapeCells(u,k,q,r);const ts=areaUnits(u,A,area);for(const t of ts)applyHit(u,t,A);const hitSet=new Set(ts);const A1=Object.assign({},A,{dmg:1,special:null});
       for(const t of ts){const nx=G.units.filter(v=>v.kind!=='wall'&&!hitSet.has(v)&&tm(v.owner)!==tm(u.owner)&&alive(v)&&!v.statue&&!v.egg&&distUU(v,t)===1&&distUU(v,u)>1).sort((a,b)=>a.hp-b.hp||a.id-b.id)[0];
         if(nx){hitSet.add(nx);if(!SIM)vfx({k:'chain',pts:[[t.q,t.r],[nx.q,nx.r]],col:F.color});applyHit(u,nx,A1)}}break}// v77 (owner): the spark chains once per victim
-    case 'channel':/* v230 */case 'prayer':case 'darkprayer':/* v228 */case 'hailstorm':/* v227 */case 'brand':case 'blackpyre':/* v225 */case 'wintergrasp':/* v226 */case 'timelock':case 'dashstrike':case 'stasisfield':case 'decoy':case 'stealtime':case 'snatch':case 'revert':case 'twingates':case 'lifegate':case 'riftshot':case 'abduct':case 'collapse':case 'oozesplit':case 'engulf':case 'devour2':case 'oozeburst':case 'flood':case 'slimespawn':case 'acidflask':case 'coalesce':case 'frostmerge':case 'claim':case 'gravehold':case 'borrow':case 'timedrain':newUse(u,k,A,tgt,q,r,dest);break;// v111 (v189: frostmerge)
+    case 'toll':/* v282 */case 'channel':/* v230 */case 'prayer':case 'darkprayer':/* v228 */case 'hailstorm':/* v227 */case 'brand':case 'blackpyre':/* v225 */case 'wintergrasp':/* v226 */case 'timelock':case 'dashstrike':case 'stasisfield':case 'decoy':case 'stealtime':case 'snatch':case 'revert':case 'twingates':case 'lifegate':case 'riftshot':case 'abduct':case 'collapse':case 'oozesplit':case 'engulf':case 'devour2':case 'oozeburst':case 'flood':case 'slimespawn':case 'acidflask':case 'coalesce':case 'frostmerge':case 'claim':case 'gravehold':case 'borrow':case 'timedrain':newUse(u,k,A,tgt,q,r,dest);break;// v111 (v189: frostmerge)
     default:{
       const area=shapeCells(u,k,q,r);
       const ts=A.aim==='unit'?(tgt?[tgt]:[]):areaUnits(u,A,area);
@@ -7959,8 +7959,45 @@ function iceMelt(p){if(!RULES.REACT2||!G||!G.realm||!p||SIM)return;for(const w o
     if(![[0,0],...DIRS].some(([a,b])=>burningHex(w.q+a,w.r+b)))continue;const o=[CUR_SRC,CUR_TAG,CUR_NAME];CUR_SRC=null;CUR_TAG='Other';CUR_NAME='Fire melts ice';fx(w,'melting','#ff7a1a');hurt(w,REALM.react2.melt,'#ff7a1a',true);[CUR_SRC,CUR_TAG,CUR_NAME]=o;
     if(trk()){const e=tFx('all','','Reaction: fire melts an Ice Wall');if(e)e.uses++}}}
 {const b0=beginTurn;beginTurn=function(){const r=b0.apply(this,arguments);try{if(G&&!G.over)iceMelt(G.players[G.cur])}catch(e){if(typeof console!=='undefined')console.error(e)}return r}}
+/* v282 THE TOLL AND THE PLANTED BLOW (owner 30 Nov 2026).
+   THE TOLL (his design: "the toll of the bell echoes a wave of rot: a circle that expands over the next 3 turns and hits only in the circle"): the Bell
+   Wraith's ability, in place of the Decay line; the wave lays Decay (its own rot) and carries the Death Knell (an enemy already carrying 3 rots is stunned). It tolls where it stands; at the start of each of the Covenant's next REALM.toll.rings (3) turns the wave is one hex further
+   out (a ring at distance 1, then 2, then 3 from the hex where the bell tolled) and every enemy standing ON the ring takes REALM.toll.dmg (3, mine),
+   ignoring DEF, and Decay. Inside the ring and outside it nothing happens. The wave rolls on even if the Wraith dies. G.tolls = [{by, owner, q, r, n}],
+   always replaced, never mutated.
+   THE PLANTED BLOW (he liked "a unit may give up its move to strike harder"): RULES.PLANT, REALM.plant 1 (mine). A unit that has not moved this turn
+   and makes a basic attack deals +1, and then may not move for the rest of the turn. Move first and strike = the normal blow; strike first = the harder
+   blow, and you stay where you are. Not for units that cannot move anyway (rooted, frozen, walls), machines, statues, hit-and-run units, or strike-backs. */
+RULES.TOLL=1;RULES.PLANT=1;REALM.toll={rings:3,dmg:3};REALM.plant=1;
+ABIL.toll={name:'The Toll',cost:2,cd:4,aim:'self',shape:'aura',size:1,hits:'foe',special:'toll',bot:'toll',
+  desc:'The bell tolls where the Wraith stands and a wave of rot rolls out from that hex: at the start of each of your next 3 turns it is one hex further out (a ring 1, then 2, then 3 hexes away), and every enemy standing on the ring takes 3 damage ignoring DEF and Decay (it cannot be healed while it rots). Death Knell: an enemy that already carries 3 rots when the wave hits it is stunned. Enemies inside the ring or beyond it are untouched. The wave rolls on even if the Wraith falls.'};
+{const B=FAC.curse.units.find(d=>d.name==='Bell Wraith');if(B)B.ab='toll'/* it REPLACES the Decay line: the owner's words were 'we make the toll of the bell echo a wave of rot', and two abilities broke the cost sheet's output band */}
+function tollRing(q,r,n){return allCells().filter(([a,b])=>hd(a,b,q,r)===n)}
+function tollLand(T){const src=byId(T.by),own=G.players[T.owner];if(!own||!own.alive)return;const lay=src&&alive(src)?src:G.units.find(v=>v.owner===T.owner&&v.kind!=='wall'&&alive(v)&&!v.summon)||null;
+  const cellsN=tollRing(T.q,T.r,T.n);const o=[CUR_SRC,CUR_TAG,CUR_NAME];CUR_SRC=src&&alive(src)?src:null;CUR_TAG='Abil';CUR_NAME='The Toll';let hit=0;
+  if(!SIM)vfx({k:'ab',ab:'toll',shape:'aura',from:[T.q,T.r],to:[T.q,T.r],cells:cellsN,col:'#c8e83a',fac:'curse',cam:1});
+  for(const [a,b] of cellsN){const v=unitAt(a,b);if(!v||!alive(v)||(v.kind==='wall'&&!v.monster)||(v.owner>=0&&tm(v.owner)===tm(T.owner))||v.keepOf===T.owner)continue;hit++;
+    const kn=v.kind!=='wall'&&v.st&&v.st.curses&&typeof curseCount==='function'&&curseCount(v)>=REALM.cov2.knellRots;if(!SIM)fx(v,'the toll','#c8e83a');hurt(v,REALM.toll.dmg,'#c8e83a',true);if(alive(v)&&lay&&v.st&&v.st.curses&&v.kind!=='wall')try{applyCurse(lay,v,'silence')}catch(e){}
+    if(kn&&alive(v))try{if(freezeT(v,true)){tSup('stasisTurns',1);if(!SIM)fx(v,'the knell: stunned','#c8e83a')}}catch(e){}}
+  [CUR_SRC,CUR_TAG,CUR_NAME]=o;if(!SIM){addLog(T.owner,`The Toll rolls ${T.n} hex${T.n>1?'es':''} out: ${hit?hit+' enem'+(hit>1?'ies':'y')+' caught on the ring':'nobody stands on the ring'}.`);if(trk()){const e=tFx('curse',src?src.name:'Bell Wraith','The Toll: rings landed');if(e){e.uses++;e.hits+=hit}}}}
+function tollTurn(){if(!RULES.TOLL||!G||!G.tolls||!G.tolls.length)return;const pid=G.cur;const mine=G.tolls.filter(x=>x.owner===pid);if(!mine.length)return;const rest=G.tolls.filter(x=>x.owner!==pid);const keep=[];
+  for(const T of mine){const N=Object.assign({},T,{n:T.n+1});tollLand(N);if(N.n<REALM.toll.rings)keep.push(N)}G.tolls=rest.concat(keep)}
+{const f0=beginTurn;beginTurn=function(){const r=f0.apply(this,arguments);try{if(!G.phase&&!G.over)tollTurn()}catch(e){if(typeof console!=='undefined')console.error(e)}return r}}
+{const f0=newUse;newUse=function(u,k,A,tgt,q,r,dest){
+  if(A.special==='toll'){G.tolls=(G.tolls||[]).filter(x=>x.by!==u.id).concat([{by:u.id,owner:u.owner,q:u.q,r:u.r,n:0}]);
+    if(!SIM){fx(u,'the bell tolls','#c8e83a');vfx({k:'ab',ab:'toll',shape:'aura',from:[u.q,u.r],to:[u.q,u.r],cells:[[u.q,u.r]],col:'#c8e83a',fac:'curse'});if(trk()){const e=tFx('curse',u.name,A.name);if(e)e.uses++}}return}
+  return f0.apply(this,arguments)}}
+NEW_BOT.add('toll');
+{const f0=newHeur;newHeur=function(u,k,q,r,ctx,dest){const A=ABIL[k];
+  if(A&&A.bot==='toll'){if((G.tolls||[]).some(x=>x.by===u.id))return 0;let s=0;for(const v of G.units){if(v.kind==='wall'||v.owner<0||tm(v.owner)===tm(u.owner)||!alive(v))continue;const d=distUU(u,v);if(d>=1&&d<=3)s+=1.3}return s>=2.6?s:0}
+  return f0.apply(this,arguments)}}
+/* the planted blow */
+function plantOk(u){return !!(RULES.PLANT&&G&&G.realm&&u&&u.owner>=0&&u.owner===G.cur&&u.kind!=='wall'&&!u.moved&&!u.machine&&!u.statue&&!u.monster&&!hasTrait(u,'hitrun')&&u.st&&!(u.st.frozen>0)&&effMov(u)>0)}
+{const b0=basicDmg;basicDmg=function(u,t,ret){let d=b0.apply(this,arguments);try{if(!ret&&plantOk(u))d+=REALM.plant}catch(e){}return d}}
+{const a0=attack;attack=function(u,t){let pl=false;try{pl=plantOk(u)}catch(e){}const r=a0.apply(this,arguments);try{if(pl&&u&&alive(u)&&!u.moved&&u.acted){u.moved=true;u.planted=G.round;if(!SIM){fx(u,'planted','#e8d9a8');if(trk()){const e=tFx(G.players[u.owner].fac,u.name,'Planted blow');if(e){e.uses++;e.dmg+=REALM.plant}}}}}catch(e){}return r}}
+{const d0=duoLabel;duoLabel=function(u,t,A){const r=d0.apply(this,arguments);try{if(!r&&!A&&u&&t&&t.owner!==u.owner&&plantOk(u))return {t:'PLANTED +'+REALM.plant+' (no move after)',c:'#e8d9a8'}}catch(e){}return r}}
 
-const BALANCE={"version":"v28","generated":"2026-09-30","modes":{"ffa":{"games":400,"armies":{"gnomes":{"winPct":37.4,"firstOutPct":23.9},"curse":{"winPct":25,"firstOutPct":20.6},"chrono":{"winPct":10.7,"firstOutPct":44},"mage":{"winPct":39.4,"firstOutPct":8.5},"arcane":{"winPct":17.3,"firstOutPct":15.3},"rift":{"winPct":16.1,"firstOutPct":23.2},"warband":{"winPct":24.8,"firstOutPct":13.7},"ice":{"winPct":13.2,"firstOutPct":17.2},"giants":{"winPct":34.9,"firstOutPct":12.8},"fire":{"winPct":27.2,"firstOutPct":10.1}}},"team":{"games":400,"armies":{"mage":{"winPct":58.2},"curse":{"winPct":48.2},"fire":{"winPct":58.5},"ice":{"winPct":42.4},"gnomes":{"winPct":68.0},"giants":{"winPct":57.7},"warband":{"winPct":62.6},"chrono":{"winPct":45.5},"arcane":{"winPct":18.0},"rift":{"winPct":41.8}}},"duel":{"games":400,"armies":{"rift":{"winPct":39.3},"chrono":{"winPct":27.0},"mage":{"winPct":51.2},"warband":{"winPct":80.2},"arcane":{"winPct":10.1},"giants":{"winPct":65.1},"ice":{"winPct":49.2},"curse":{"winPct":29.3},"fire":{"winPct":54.8},"gnomes":{"winPct":85.7}},"firstPct":55.5}}};const VERSION="v281 2026-11-30";
+const BALANCE={"version":"v28","generated":"2026-09-30","modes":{"ffa":{"games":400,"armies":{"gnomes":{"winPct":37.4,"firstOutPct":23.9},"curse":{"winPct":25,"firstOutPct":20.6},"chrono":{"winPct":10.7,"firstOutPct":44},"mage":{"winPct":39.4,"firstOutPct":8.5},"arcane":{"winPct":17.3,"firstOutPct":15.3},"rift":{"winPct":16.1,"firstOutPct":23.2},"warband":{"winPct":24.8,"firstOutPct":13.7},"ice":{"winPct":13.2,"firstOutPct":17.2},"giants":{"winPct":34.9,"firstOutPct":12.8},"fire":{"winPct":27.2,"firstOutPct":10.1}}},"team":{"games":400,"armies":{"mage":{"winPct":58.2},"curse":{"winPct":48.2},"fire":{"winPct":58.5},"ice":{"winPct":42.4},"gnomes":{"winPct":68.0},"giants":{"winPct":57.7},"warband":{"winPct":62.6},"chrono":{"winPct":45.5},"arcane":{"winPct":18.0},"rift":{"winPct":41.8}}},"duel":{"games":400,"armies":{"rift":{"winPct":39.3},"chrono":{"winPct":27.0},"mage":{"winPct":51.2},"warband":{"winPct":80.2},"arcane":{"winPct":10.1},"giants":{"winPct":65.1},"ice":{"winPct":49.2},"curse":{"winPct":29.3},"fire":{"winPct":54.8},"gnomes":{"winPct":85.7}},"firstPct":55.5}}};const VERSION="v282 2026-11-30";
 /* Hexmarch tabletop view: a tilted, rotatable board with standing miniatures, drawn on the 2D canvas.
    World units: hex radius 1, x = √3(q + r/2), z = 1.5r, y up. */
 let VIEW='3d';try{VIEW=localStorage.getItem('hexmarch.view')||'3d'}catch(e){}
@@ -12530,7 +12567,7 @@ function realmCommon(){const rip=rosterNames(RIPOSTE),hold=rosterNames(HOLD);ret
   ${rip.length?`<li>Most units <b>cannot hit back</b>. Only the sturdy ones do (<b>Riposte</b>, half damage): ${listWords(rip)}.</li>`:''}
   ${hold.length?`<li>You may always walk away from a fight, except from a <b>guard</b> (<b>Hold the Line</b>): next to an enemy ${listWords(hold)} you can only step 1 hex.</li>`:''}
   <li><b>Pursuit:</b> a melee unit that hit an enemy moves 1 hex further next turn, toward that enemy.</li>
-  <li><b>Collision:</b> a unit shoved into a wall, a mountain or the edge takes ${RULES.COLLIDE}; shoved into another unit, it stops and that unit takes ${RULES.COLLIDE}.</li>${RULES.REACT2?`<li><b>Things react to each other.</b> A unit pushed or pulled onto burning ground takes the burn at once (${REALM.burnDmg}); fire never burns the army that lit it. A <b>frozen</b> unit that takes collision damage takes ${REALM.react2.frozenSlam} more: the ice cracks. An Ice Wall standing on or beside burning ground melts, ${REALM.react2.melt} HP at the start of each of its maker’s turns. A unit pushed onto ground the Rift Beast has marked takes the blow when it lands.</li>`:''}
+  <li><b>Collision:</b> a unit shoved into a wall, a mountain or the edge takes ${RULES.COLLIDE}; shoved into another unit, it stops and that unit takes ${RULES.COLLIDE}.</li>${RULES.REACT2?`<li><b>Things react to each other.</b> A unit pushed or pulled onto burning ground takes the burn at once (${REALM.burnDmg}); fire never burns the army that lit it. A <b>frozen</b> unit that takes collision damage takes ${REALM.react2.frozenSlam} more: the ice cracks. An Ice Wall standing on or beside burning ground melts, ${REALM.react2.melt} HP at the start of each of its maker’s turns. A unit pushed onto ground the Rift Beast has marked takes the blow when it lands.</li>`:''}${RULES.PLANT?`<li><b>The planted blow.</b> A unit that has not moved yet this turn deals <b>+${REALM.plant}</b> with its basic attack, and then may not move for the rest of the turn. Move first and strike for the normal blow, or strike first for the harder one and stay where you stand. The damage tag shows it before you commit. (Not for a unit that could not move anyway.)</li>`:''}
   ${G&&G.layout&&RULES.LAYOUT_GIANTS==='roads'?'<li>Two-hex <b>giants</b> keep to the roads: a passage one hex wide is closed to them.</li></ul>':`<li>Two-hex <b>giants</b> squeeze through one-hex gaps at the cost of 2 moves.</li></ul>`}
   <h3>Reading the board</h3><ul>
   <li>Tap one of your units: <b>dots</b> show where it can walk. A <b style="color:#ff6b5b">red dot</b> means an enemy could hit it there next turn; a white dot is out of reach.</li>
@@ -14333,6 +14370,15 @@ function heldDraw(now){if(!G||!G.realm||G.phase||typeof heldOn!=='function'||(ty
 {const s0=storyZoneDraw;storyZoneDraw=function(now){s0(now);try{heldDraw(now)}catch(e){}}}
 {const u0=unitStatuses;unitStatuses=function(u){const o=u0(u);try{if(u&&typeof guardAt==='function'&&G&&G.realm){const at=guardAt(u);if(at){const p=G.players[u.owner],n=REALM.guard.every;
     o.push({k:'guard',ic:'⛨',nm:'On guard',n:(u.gd||0)+'/'+n,col:'#ffd766',good:1,tip:`it stands on ${at==='stone'?'a Crown Stone its side holds':at==='lair'?'a Drake lair its side holds':'one of its own spawn sites'}: every whole turn it neither moves nor acts counts as a guard turn, and every ${n} guard turns in a row the place sends ${guardWord(p)}. Moving or acting starts the count again.`})}}}catch(e){}return o}}
+
+/* v282: the Toll's wave on the board: the ring that lands next is bright, the ones after it faint; a small bell where it tolled */
+function tollDraw(now){if(!G||!G.realm||!G.tolls||!G.tolls.length||G.phase)return;ctx.save();const pulse=0.55+0.35*Math.sin((now||Date.now())/300);
+  for(const T of G.tolls){const col=(G.players[T.owner]&&FAC[G.players[T.owner].fac].color)||'#c8e83a';
+    for(let n=T.n+1;n<=REALM.toll.rings;n++){const next=n===T.n+1;for(const [a,b] of tollRing(T.q,T.r,n)){if(VIEW==='3d')polyPath(hexTop(...world(a,b),0.9,0.03));else hexPath(...px(a,b),SZ*0.9);
+        if(next){ctx.fillStyle=hexA(col,0.12*pulse+0.08);ctx.fill()}ctx.lineWidth=next?2.5:1.2;ctx.setLineDash(next?[4,5]:[2,7]);ctx.strokeStyle=hexA(col,next?0.55+0.4*pulse:0.3);ctx.stroke();ctx.setLineDash([])}}
+    const [x,y]=VIEW==='3d'?proj(...world(T.q,T.r),0.15):px(T.q,T.r);ctx.font=`700 ${Math.max(13,SZ*0.5)}px sans-serif`;ctx.textAlign='center';ctx.fillStyle=col;ctx.fillText('🔔',x,y)}
+  ctx.restore()}
+{const f0=sitesDraw;sitesDraw=function(now){f0.apply(this,arguments);try{tollDraw(now)}catch(e){}}}
 
 /* v117 ACTION CAMERA, stage 1 (owner 23 Oct 2026: "watch attacks and abilities happen, with a camera that follows the attack or the projectile").
    1. On EVERY turn (yours too) an attack, ability or death that happens off screen pulls the camera there; a long shot (5+ hexes) is followed from shooter to target.
