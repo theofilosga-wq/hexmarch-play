@@ -7946,10 +7946,10 @@ RULES.GUARD=0;RULES.BOT_GUARD=0;
    3 FIRE MELTS ICE: at the start of its maker's turn an Ice Wall standing on or next to burning ground loses REALM.react2.melt (3) HP.
    (Pushing a unit onto ground the Rift Beast has marked needed no rule: the blow lands on whoever stands there.) */
 RULES.REACT2=1;REALM.react2={frozenSlam:2,melt:3};
-function collideDmg(v){const f=RULES.REACT2&&G&&G.realm&&v&&v.st&&v.st.frozen>0;if(f&&!SIM){fx(v,'the ice cracks','#bfefff');if(trk()){const e=tFx('all','','Reaction: frozen and slammed');if(e){e.uses++;e.dmg+=REALM.react2.frozenSlam}}}return RULES.COLLIDE+(f?REALM.react2.frozenSlam:0)}
+function collideDmg(v){const f=RULES.REACT2&&G&&G.realm&&v&&v.st&&v.st.frozen>0;if(f&&REACT_LOG)REACT_LOG.push('crack');if(f&&!SIM){fx(v,'the ice cracks','#bfefff');if(trk()){const e=tFx('all','','Reaction: frozen and slammed');if(e){e.uses++;e.dmg+=REALM.react2.frozenSlam}}}return RULES.COLLIDE+(f?REALM.react2.frozenSlam:0)}
 function fireOwnerAt(q,r){const pt=G.paint&&G.paint[key(q,r)];return pt&&pt.owner!=null?pt.owner:null}
 function thrownIntoFire(t,src,was){if(!RULES.REACT2||!G||!G.realm||!t||(t.kind==='wall'&&!t.monster)||!alive(t))return;if(was)return;const c=cells(t).find(([q,r])=>burningHex(q,r));if(!c)return;
-  if(t.owner>=0&&G.players[t.owner]&&G.players[t.owner].fac==='fire')return;const o=[CUR_SRC,CUR_TAG,CUR_NAME];CUR_SRC=src&&src.kind!=='wall'?src:null;CUR_TAG='Abil';CUR_NAME='Thrown into the fire';
+  if(t.owner>=0&&G.players[t.owner]&&G.players[t.owner].fac==='fire')return;if(REACT_LOG)REACT_LOG.push('fire');const o=[CUR_SRC,CUR_TAG,CUR_NAME];CUR_SRC=src&&src.kind!=='wall'?src:null;CUR_TAG='Abil';CUR_NAME='Thrown into the fire';
   if(!SIM){fx(t,'thrown into the fire','#ff7a1a');vfx({k:'buff',at:[t.q,t.r],col:'#ff7a1a'});addLog(src&&src.owner>=0?src.owner:null,`${t.name} is thrown into the fire: ${REALM.burnDmg||1} damage.`)}
   hurt(t,REALM.burnDmg||1,'#ff4a3d',true);[CUR_SRC,CUR_TAG,CUR_NAME]=o}
 let THROW_IN=0;/* a pull moves its unit with pushes: only the outermost throw checks the fire */
@@ -8001,13 +8001,30 @@ function plantOk(u){return !!(RULES.PLANT&&G&&G.realm&&u&&u.owner>=0&&u.owner===
    (st.soak): it walks REALM.react2.soakMov (1) less, and every frost mark laid on it counts REALM.react2.soakMarks (1) more, so water sets up the
    Frost Hold's freeze for anyone who can push. soak() is called from the sweep inside pushUnit. */
 Object.assign(REALM.react2,{soakMov:1,soakMarks:1});
-function soak(t,src){if(!RULES.REACT2||!G||!G.realm||!t||t.kind==='wall'||!alive(t)||!t.st)return false;t.st.soak=1;
+function soak(t,src){if(!RULES.REACT2||!G||!G.realm||!t||t.kind==='wall'||!alive(t)||!t.st)return false;t.st.soak=1;if(REACT_LOG)REACT_LOG.push('soak');
   if(!SIM){fx(t,'soaked','#6ab8e8');addLog(src&&src.owner>=0?src.owner:null,`${t.name} is swept across the water and comes out soaked: it walks ${REALM.react2.soakMov} less on its next turn and takes frost marks faster.`);if(trk()){const e=tFx('all','','Reaction: soaked');if(e)e.uses++}}return true}
 {const m0=effMov;effMov=function(u){const m=m0(u);return u&&u.st&&u.st.soak&&m>0?Math.max(1,m-REALM.react2.soakMov):m}}
 {const f0=frostMark;frostMark=function(src,t,n){return f0.call(this,src,t,t&&t.st&&t.st.soak&&RULES.REACT2?n+REALM.react2.soakMarks:n)}}
 {const e0=endTurn;endTurn=function(){try{if(G&&!SIM&&!G.over){const p=P(G.cur);for(const u of G.units)if(u.owner===p.id&&u.st&&u.st.soak)u.st.soak=0}}catch(e){}return e0.apply(this,arguments)}}
+/* v286 THE REACTIONS ON THE DAMAGE TAG (1 Dec 2026, owner: "go for 2"). When a push or pull is aimed, the tag on each target says what the throw will
+   set off: INTO FIRE, ICE CRACKS, SOAKED, ONTO THE BEAST'S MARK. reactPreview plays the throw in the lookahead (nothing real changes) and listens to the
+   reactions through REACT_LOG; the answer is kept until the board or the aim changes. Plain pushes and pulls only (not the two-tap Gust). */
+var REACT_LOG=null;const REACT_CACHE={k:'',m:{}};
+const REACT_WORD={fire:()=>'INTO FIRE +'+(REALM.burnDmg||1),crack:()=>'ICE CRACKS +'+REALM.react2.frozenSlam,soak:()=>'SOAKED',mark:()=>'ONTO THE BEAST’S MARK'};
+function beastMarked(q,r){const k=key(q,r);return (G.beastPlan||[]).some(p=>(p.cells||[]).includes(k))}
+function reactPreview(u,t,A,at){if(!RULES.REACT2||!G||!G.realm||SIM||!u||!t||!A||A.special==='gust'||!(A.push||A.pull)||t.kind==='wall'&&!t.monster)return [];
+  let hsh=0;for(const v of G.units)hsh=(hsh*31+v.q*7+v.r*13+(v.hp||0)+((v.st&&v.st.frozen>0)?97:0))|0;const board=G.round+'|'+G.cur+'|'+G.units.length+'|'+hsh+'|'+Object.keys(G.paint||{}).length+'|'+(G.beastPlan||[]).length;if(REACT_CACHE.k!==board){REACT_CACHE.k=board;REACT_CACHE.m={}}
+  const ck=[u.id,u.q,u.r,t.id,t.q,t.r,t.hp,t.st&&t.st.frozen||0,A.name,at?at[0]+','+at[1]:''].join('|');if(REACT_CACHE.m[ck])return REACT_CACHE.m[ck];
+  const out=[];const was=cells(t).some(([q,r])=>beastMarked(q,r));const log=[];
+  try{simScore(tm(u.owner),()=>{const u2=byId(u.id),t2=byId(t.id);if(!u2||!t2)return;REACT_LOG=log;try{
+        if(A.push){let d=null;if(A.aim==='dir'&&at){const d0=aimDir(u2,at[0],at[1]);if(d0!=null&&d0>=0)d=d0}if(d==null){const [cq,cr]=nearCell(u2,t2);d=dirTo(cq,cr,t2.q,t2.r)}pushUnit(t2,d,A.push,u2)}
+        else pullUnit(t2,u2,A.pull);
+        if(!was&&alive(t2)&&cells(t2).some(([q,r])=>beastMarked(q,r)))log.push('mark')}finally{REACT_LOG=null}})}catch(e){REACT_LOG=null}
+  for(const w of ['fire','crack','soak','mark'])if(log.includes(w))out.push(REACT_WORD[w]());
+  REACT_CACHE.m[ck]=out;return out}
+{const d0=duoLabel;duoLabel=function(u,t,A){const r=d0.apply(this,arguments);try{if(A&&(A.push||A.pull)&&!SIM&&G&&G.realm&&t&&u&&t.owner!==u.owner){const w=reactPreview(u,t,A,G.aim||G.hover||null);if(w.length)return {t:(r?r.t+' · ':'')+w.join(' · '),c:r?r.c:'#ff9a3d'}}}catch(e){}return r}}
 
-const BALANCE={"version":"v28","generated":"2026-09-30","modes":{"ffa":{"games":400,"armies":{"gnomes":{"winPct":37.4,"firstOutPct":23.9},"curse":{"winPct":25,"firstOutPct":20.6},"chrono":{"winPct":10.7,"firstOutPct":44},"mage":{"winPct":39.4,"firstOutPct":8.5},"arcane":{"winPct":17.3,"firstOutPct":15.3},"rift":{"winPct":16.1,"firstOutPct":23.2},"warband":{"winPct":24.8,"firstOutPct":13.7},"ice":{"winPct":13.2,"firstOutPct":17.2},"giants":{"winPct":34.9,"firstOutPct":12.8},"fire":{"winPct":27.2,"firstOutPct":10.1}}},"team":{"games":400,"armies":{"mage":{"winPct":58.2},"curse":{"winPct":48.2},"fire":{"winPct":58.5},"ice":{"winPct":42.4},"gnomes":{"winPct":68.0},"giants":{"winPct":57.7},"warband":{"winPct":62.6},"chrono":{"winPct":45.5},"arcane":{"winPct":18.0},"rift":{"winPct":41.8}}},"duel":{"games":400,"armies":{"rift":{"winPct":39.3},"chrono":{"winPct":27.0},"mage":{"winPct":51.2},"warband":{"winPct":80.2},"arcane":{"winPct":10.1},"giants":{"winPct":65.1},"ice":{"winPct":49.2},"curse":{"winPct":29.3},"fire":{"winPct":54.8},"gnomes":{"winPct":85.7}},"firstPct":55.5}}};const VERSION="v285 2026-11-30";
+const BALANCE={"version":"v28","generated":"2026-09-30","modes":{"ffa":{"games":400,"armies":{"gnomes":{"winPct":37.4,"firstOutPct":23.9},"curse":{"winPct":25,"firstOutPct":20.6},"chrono":{"winPct":10.7,"firstOutPct":44},"mage":{"winPct":39.4,"firstOutPct":8.5},"arcane":{"winPct":17.3,"firstOutPct":15.3},"rift":{"winPct":16.1,"firstOutPct":23.2},"warband":{"winPct":24.8,"firstOutPct":13.7},"ice":{"winPct":13.2,"firstOutPct":17.2},"giants":{"winPct":34.9,"firstOutPct":12.8},"fire":{"winPct":27.2,"firstOutPct":10.1}}},"team":{"games":400,"armies":{"mage":{"winPct":58.2},"curse":{"winPct":48.2},"fire":{"winPct":58.5},"ice":{"winPct":42.4},"gnomes":{"winPct":68.0},"giants":{"winPct":57.7},"warband":{"winPct":62.6},"chrono":{"winPct":45.5},"arcane":{"winPct":18.0},"rift":{"winPct":41.8}}},"duel":{"games":400,"armies":{"rift":{"winPct":39.3},"chrono":{"winPct":27.0},"mage":{"winPct":51.2},"warband":{"winPct":80.2},"arcane":{"winPct":10.1},"giants":{"winPct":65.1},"ice":{"winPct":49.2},"curse":{"winPct":29.3},"fire":{"winPct":54.8},"gnomes":{"winPct":85.7}},"firstPct":55.5}}};const VERSION="v286 2026-12-01";
 /* Hexmarch tabletop view: a tilted, rotatable board with standing miniatures, drawn on the 2D canvas.
    World units: hex radius 1, x = √3(q + r/2), z = 1.5r, y up. */
 let VIEW='3d';try{VIEW=localStorage.getItem('hexmarch.view')||'3d'}catch(e){}
