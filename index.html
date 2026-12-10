@@ -964,7 +964,7 @@ const ABIL={
   frostmerge:{name:'Merge the Frozen',cost:1,cd:2,aim:'unit',hits:'ally',range:4,special:'frostmerge',bot:'frostmerge',free:1,/* v189 (owner): the army that gains strength from the frost */
     desc:'The witch shapes her frozen army. Pick one of your Ice Statues within 4 hexes, then a unit standing next to it. Another Ice Statue: the two become one bigger Ice Golem (their HP added together, and it hits 1 harder; a Golem can take in more statues). A Frost Hold unit: the statue melts into it and the unit is infused with ice for good: it gains the statue\u2019s HP (max and current) and +1 ATK, and the first infusion makes its hits leave 1 more frost mark. Free: the Queen can still move and act this turn. Rests 2 turns.'},
   command:{name:'Command the Frozen',cost:2,cd:3,aim:'self',size:4,special:'command',noShatter:1,
-    desc:'The witch commands her army: every Ice Statue of yours within 4 hexes of the Ice Queen strikes at once. Each one hits every enemy next to it for 3 damage minus DEF and leaves 2 frost marks. An enemy between several statues is struck by each. Needs at least one statue within 4.'},
+    desc:'The witch commands her army: every Ice Statue of yours within 6 hexes of the Ice Queen first walks to the nearest enemy army unit (its normal walk; a statue that has already moved this turn, or already touches an enemy unit, stays where it stands; the walk is its move for the turn), then strikes. Each one hits every enemy next to it for 3 damage minus DEF and leaves 2 frost marks. An enemy between several statues is struck by each. Needs at least one statue within 6.'},
   blizzardburst:{name:'Blizzard Burst',cost:2,cd:3,aim:'hex',range:3,shape:'blast',size:1,hits:'foe',special:'burst',
     desc:'Pick a hex within 3. Every enemy on it or next to it is chilled and takes 1 damage ignoring DEF: 2 if it was already chilled, 3 if it was frozen.'},
   frostbolt:{name:'Frost Bolt',cost:1,cd:2,aim:'unit',hits:'foe',los:'lob',range:2,shape:'single',dmg:1,pierce:1,chill:1,bot:'frostbolt',
@@ -1443,7 +1443,7 @@ const FAC={
       {name:'Brimstone Demon',icon:'drake',hp:7,atk:4,def:0,mov:3,mt:'fly',at:'lob',rng:3,rmin:2,ab:'drakeball'}]},
   ice:{name:'Frost Hold',color:'#5cc8ff',
     theme:'The ice witch and her army of the frozen. Marks, then freeze, then shatter: move as a group and cast on the same target. The dead you froze rise as Ice Statues, without limit, and they are hers: kill the Ice Queen and they all fall.',
-    passive:'Frostbite: every Frost hit chills and leaves a frost mark; at 3 marks the enemy freezes and loses its next turn. A frozen enemy stays frozen until the end of the Frost Hold’s next turn and does not thaw when hit: every Frost hit on it deals +3 (Ice Lance and Shatter Strike double as well; Deep Winter and Command the Frozen deal their own numbers). Ice Statues: an enemy unit that dies frozen becomes an Ice Statue on your side (9 HP, 3 ATK, 1 DEF, slow, every hit leaves a mark), with no limit on how many; they never melt. The Ice Queen is their witch: statues within 3 hexes of her walk 1 hex further and leave 2 marks a hit, her Command the Frozen makes every statue within 4 of her strike all enemies beside it, and if she dies every statue shatters (enemies beside it take 3 minus DEF and 2 marks). Frozen water: Frost units walk across rivers and lakes, and the water under and beside them stays frozen for 2 turns: a bridge anyone can use. An enemy that ends its turn on your frozen ground (blue ground or frozen water) takes a frost mark. The Rime Mammoth stampedes through enemy lines and the Frost Wardens raise walls of ice.',
+    passive:'Frostbite: every Frost hit chills and leaves a frost mark; at 3 marks the enemy freezes and loses its next turn. A frozen enemy stays frozen until the end of the Frost Hold’s next turn and does not thaw when hit: every Frost hit on it deals +3 (Ice Lance and Shatter Strike double as well; Deep Winter and Command the Frozen deal their own numbers). Ice Statues: an enemy unit that dies frozen becomes an Ice Statue on your side (9 HP, 3 ATK, 1 DEF, slow, every hit leaves a mark), with no limit on how many; they never melt. The Ice Queen is their witch: statues within 3 hexes of her walk 1 hex further and leave 2 marks a hit, her Command the Frozen makes every statue within 6 of her walk to the nearest enemy and strike all enemies beside it, and if she dies every statue shatters (enemies beside it take 3 minus DEF and 2 marks). Frozen water: Frost units walk across rivers and lakes, and the water under and beside them stays frozen for 2 turns: a bridge anyone can use. An enemy that ends its turn on your frozen ground (blue ground or frozen water) takes a frost mark. The Rime Mammoth stampedes through enemy lines and the Frost Wardens raise walls of ice.',
     home:'Blue ground: any enemy that starts its turn on blue ground is chilled. Chilling or freezing an enemy turns its hex blue for 2 turns.',
     homeRealm:'Frozen ground: the water under and beside your units freezes for 2 turns and anyone may walk on it; chilling or freezing an enemy turns its hex blue for 2 turns. An enemy that ends its turn on frozen ground takes a frost mark. No home ground on the Realm.',homeChill:1,
     units:[
@@ -3060,7 +3060,7 @@ function callDest(k,g){if(!g||g.st&&g.st.frozen>0)return null;let best=null,bd=d
 const statueFoes=s=>G.units.filter(v=>alive(v)&&(v.kind!=='wall'?tm(v.owner)!==tm(s.owner)&&!v.statue&&!v.egg:(v.beast||v.monster)&&v.monster!=='cracked'&&v.monster!=='crate'&&isFoe(s,v))&&distUU(s,v)===1);
 /* v178: the statues Command the Frozen would call, and how many blows each enemy would take (the aim preview and its damage tags) */
 const commandStatues=u=>G.units.filter(v=>v.owner===u.owner&&v.trait==='icestatue'&&alive(v)&&distUU(u,v)<=REALM.commandR&&!(RULES.FROST2&&G.realm&&v.hp<=1/* v227: too cracked to strike again */));
-function commandPlan(u){const m=new Map();for(const s of commandStatues(u))for(const v of statueFoes(s))m.set(v,(m.get(v)||0)+1);return m}
+function commandPlan(u){const m=new Map();if(RULES.COMMAND_WALK&&G.realm){for(const x of commandWalkPlan(u)){const a=x.o?x.o.q:x.s.q,b=x.o?x.o.r:x.s.r;for(const v of commandFoes(x.s))if(distUC(v,a,b)===1)m.set(v,(m.get(v)||0)+1)}return m}/* v299: after the statues' walk */for(const s of commandStatues(u))for(const v of statueFoes(s))m.set(v,(m.get(v)||0)+1);return m}
 function statueBurst(s){let n=0;const vs=statueFoes(s);
   if(!SIM)vfx({k:'ab',ab:'blizzardburst',shape:'blast',from:[s.q,s.r],to:[s.q,s.r],cells:DIRS.map(([a,b])=>[s.q+a,s.r+b]),col:'#5cc8ff'});
   for(const v of vs){if(!alive(v))continue;const hp0=v.hp;hurt(v,Math.max(1,REALM.commandDmg-effDef(v)),'#5cc8ff');n++;if(s.hitLog)s.hitLog.push(v.name+' −'+Math.round(hp0-(alive(v)?v.hp:0)));if(alive(v)&&v.st)frostMark(s,v,REALM.commandMarks-1)/* every Frost hit already leaves one mark */}return n}
@@ -3656,7 +3656,7 @@ function shapeCells(u,k,q,r){
   }
   if(A.special==='requiem')return ringCells().filter(([a,b])=>{const dd=distUC(u,a,b);return dd>=1&&dd<=A.range+bellReach(u)});
   if(A.special==='callmtn'){const g=unitAt(q,r);const o=g&&g!==u&&g.owner===u.owner?callDest(u,g):null;return o?[[q,r],...cells({q:o.q,r:o.r,dir:o.dir,size:g.size})]:[[q,r]]}/* v179: where the called giant will stand */
-  if(A.special==='command'){const o=new Map();for(const s of commandStatues(u)){o.set(key(s.q,s.r),[s.q,s.r]);for(const [dq,dr] of DIRS){const a=s.q+dq,b=s.r+dr;if(inR(a,b))o.set(key(a,b),[a,b])}}return o.size?[...o.values()]:[[q,r]]}/* v178 */
+  if(A.special==='command'){const o=new Map();for(const x of commandWalkPlan(u)){const s=x.s,sq=x.o?x.o.q:s.q,sr=x.o?x.o.r:s.r;o.set(key(s.q,s.r),[s.q,s.r]);o.set(key(sq,sr),[sq,sr]);for(const [dq,dr] of DIRS){const a=sq+dq,b=sr+dr;if(inR(a,b))o.set(key(a,b),[a,b])}}return o.size?[...o.values()]:[[q,r]]}/* v178 */
   return [[q,r]];
 }
 function areaUnits(u,A,area){
@@ -3941,7 +3941,7 @@ function useAbility(u,k,q,r,dest){
     case 'deepwinter':{const vs=G.units.filter(v=>alive(v)&&(v.kind!=='wall'?tm(v.owner)!==tm(u.owner)&&!v.statue&&!v.egg:wildsCreature(v)&&isFoe(u,v))&&distUU(u,v)<=A.size);
       if(!SIM)vfx({k:'ab',ab:'blizzardburst',shape:'blast',from:[u.q,u.r],to:[u.q,u.r],cells:ringCells().filter(([a,b])=>hd(a,b,u.q,u.r)<=A.size).slice(0,40),col:F.color});
       for(const v of vs){if(!alive(v))continue;if(v.st.frozen>0&&!v.st.stun)hurt(v,Math.max(1,4-effDef(v)),F.color);else{chillT(v,2);frostMark(u,v,2)}}break}
-    case 'command':{const ss=commandStatues(u);let n=0;const hl2=[];for(const s of ss){s.hitLog=hl2;n+=statueBurst(s);delete s.hitLog}if(!SIM){addLog(u.owner,`Command the Frozen: ${ss.length} statue${ss.length===1?'':'s'} strike, ${n} hit${n===1?'':'s'}${hl2.length?': '+hl2.join(', '):''}.`);vfx({k:'frostcmd',from:[u.q,u.r],at:ss.map(s=>[s.q,s.r]),col:'#bfefff',cam:1});announce({k:'note',moment:1,at:[u.q,u.r],col:FAC.ice.color,t:'Command the Frozen',s:`${ss.length} statue${ss.length===1?'':'s'} of the witch strike as one: ${n} hit${n===1?'':'s'}.`})}break}
+    case 'command':{const pl=commandWalkPlan(u,true),ss=pl.map(x=>x.s);let n=0,wk=0;const hl2=[];/* v299: a statue that has not moved walks to the nearest enemy army unit first */for(const x of pl)if(x.o){const s=x.s;if(!SIM)setAnim(s);s.q=x.o.q;s.r=x.o.r;if(x.o.dir!=null)s.dir=x.o.dir;s.moved=true;frostWater(s);shapeLand(s);braceCheck(s);wk++}if(wk){tSup('moved',wk);if(!SIM&&trk()){const e=tFx('ice','Ice Queen','Command the Frozen: statues that walked');if(e)e.uses+=wk}}for(const s of ss){if(!alive(s)||G.units.indexOf(s)<0)continue;s.hitLog=hl2;n+=statueBurst(s);delete s.hitLog}if(!SIM){addLog(u.owner,`Command the Frozen: ${ss.length} statue${ss.length===1?'':'s'}${wk?' ('+wk+' walk'+(wk===1?'s':'')+' in)':''} strike, ${n} hit${n===1?'':'s'}${hl2.length?': '+hl2.join(', '):''}.`);vfx({k:'frostcmd',from:[u.q,u.r],at:ss.map(s=>[s.q,s.r]),col:'#bfefff',cam:1});announce({k:'note',moment:1,at:[u.q,u.r],col:FAC.ice.color,t:'Command the Frozen',s:`${ss.length} statue${ss.length===1?'':'s'} of the witch strike as one: ${n} hit${n===1?'':'s'}.`})}break}
     case 'burst':{const area=shapeCells(u,k,q,r);vfx({k:'ab',ab:k,shape:'blast',from:[u.q,u.r],to:[q,r],cells:area,col:F.color});
       for(const t of areaUnits(u,A,area)){const d=t.st.frozen>0?3:t.st.chill>0?2:1,hp0=t.hp;hurt(t,d,F.color);if(d>1)tBonus(u,'Blizzard Burst (cold bonus)',d-1,hp0);if(alive(t))chillT(t,2)}break}
     // Chain Hook: drag a one-hex enemy to the free hex beside the Rampart nearest to it, then 2 damage ignoring DEF.
@@ -8172,8 +8172,35 @@ function processionMove(u,o,ctx){if(!RULES.BOT_PRIEST||!G.realm||!u||u.owner<0||
    a game come after it rises, so it was gaining about 48 HP a game and now gains about 32. Untouched: it still rises at 10 souls, the engine has no cap,
    the three soul fires per soul stay. To go back: REALM.demonSoulHp=3 (and the sentence in FAC.fire.passive). ===== */
 REALM.demonSoulHp=2;
+/* ===== v299 (10 Dec 2026) THE FROZEN WALK ON COMMAND. Owner's "pame" to my proposal; no bot test asked, none run.
+   MEASURED BEFORE (100 bot games on v297): 11 Ice Statues a game, yet the Queen had a statue within 4 hexes and Command the Frozen rested in only 1 turn
+   a game and cast it 0.2 times; in the owner's own Frost game of 11 Nov he raised 9 statues, cast it once and it dealt 0: a statue struck only what
+   touched it at that moment. NOW: REALM.commandR 6 (was 4), and with RULES.COMMAND_WALK every commanded statue that has NOT moved this turn and touches no
+   enemy army unit first walks (its normal walk, effMov; the walk is its move for the turn) to the reachable hex that touches the most enemy army units,
+   else toward the nearest one; then every commanded statue strikes as before (3 minus DEF and 2 marks to all beside it; the crack of v227 stays).
+   The walk never goes for camp monsters, Keeps or the Beast (it would wake a Drake); the strike still hits whatever stands beside the statue.
+   commandWalkPlan(u) is the ONE list for the cast, the aim area and the damage tags: [{s, o}] in id order, o = where it will stand or null.
+   A statue that already moved only strikes, so a statue's threat this turn stays its own walk + 1, not two walks. To go back: RULES.COMMAND_WALK=0 and
+   REALM.commandR=4 (and the two texts). ===== */
+RULES.COMMAND_WALK=1;REALM.commandR=6;ABIL.command.size=6;
+function commandFoes(s){return G.units.filter(v=>alive(v)&&v!==s&&(v.kind!=='wall'?tm(v.owner)!==tm(s.owner)&&!v.statue&&!v.egg:(v.beast||v.monster)&&v.monster!=='cracked'&&v.monster!=='crate'&&isFoe(s,v)))}
+let CMD_C=null;
+function commandWalkPlan(u,fresh){const ss=commandStatues(u).slice().sort((a,b)=>a.id-b.id);if(!RULES.COMMAND_WALK||!G.realm||!ss.length)return ss.map(s=>({s,o:null}));
+  let ck=u.id+'|'+G.round+'|'+G.cur+'|'+Object.keys(G.shapes||{}).length+'|'+Object.keys(G.paint||{}).length;for(const v of G.units)ck+='|'+v.id+','+v.q+','+v.r+','+(v.moved?1:0)+','+Math.round(v.hp)+','+(v.st?(v.st.chill||0)+'.'+(v.st.frozen||0):'');
+  if(!fresh&&CMD_C&&CMD_C.k===ck&&CMD_C.ss.length===ss.length&&CMD_C.ss.every((s,i)=>s===ss[i]))return CMD_C.pl;
+  const army=commandFoes(ss[0]).filter(v=>v.kind!=='wall'&&v.owner>=0),taken=new Set(),pl=[];
+  for(const s of ss){let o=null;
+    if(army.length&&!s.moved&&!(s.st&&s.st.frozen>0)&&(s.size||1)===1&&!army.some(v=>distUC(v,s.q,s.r)===1)){
+      let d0=99;for(const v of army)d0=Math.min(d0,distUC(v,s.q,s.r));let bs=-1,bk='';
+      for(const c of moveOpts(s,true).values()){if(c.merge!=null||c.portal!=null||c.pilot!=null||c.board!=null||c.tele||c.run||c.gate)continue;const kk=key(c.q,c.r);if(taken.has(kk))continue;
+        let adj=0,dn=99;for(const v of army){const d=distUC(v,c.q,c.r);if(d===1)adj++;if(d<dn)dn=d}const st=hd(s.q,s.r,c.q,c.r);
+        const sc=adj?1000+adj*10-st*0.1:(dn<d0?100-dn-st*0.01:-1);if(sc>bs+1e-9||(Math.abs(sc-bs)<=1e-9&&sc>=0&&kk<bk)){bs=sc;bk=kk;o=c}}
+      if(bs<0)o=null}
+    if(o)taken.add(key(o.q,o.r));pl.push({s,o})}
+  CMD_C={k:ck,ss,pl};return pl}
+try{ABIL.command.desc=ABIL.command.desc.replace('Every statue that strikes cracks','Every statue that is commanded cracks')}catch(e){}
 
-const BALANCE={"version":"v28","generated":"2026-09-30","modes":{"ffa":{"games":400,"armies":{"gnomes":{"winPct":37.4,"firstOutPct":23.9},"curse":{"winPct":25,"firstOutPct":20.6},"chrono":{"winPct":10.7,"firstOutPct":44},"mage":{"winPct":39.4,"firstOutPct":8.5},"arcane":{"winPct":17.3,"firstOutPct":15.3},"rift":{"winPct":16.1,"firstOutPct":23.2},"warband":{"winPct":24.8,"firstOutPct":13.7},"ice":{"winPct":13.2,"firstOutPct":17.2},"giants":{"winPct":34.9,"firstOutPct":12.8},"fire":{"winPct":27.2,"firstOutPct":10.1}}},"team":{"games":400,"armies":{"mage":{"winPct":58.2},"curse":{"winPct":48.2},"fire":{"winPct":58.5},"ice":{"winPct":42.4},"gnomes":{"winPct":68.0},"giants":{"winPct":57.7},"warband":{"winPct":62.6},"chrono":{"winPct":45.5},"arcane":{"winPct":18.0},"rift":{"winPct":41.8}}},"duel":{"games":400,"armies":{"rift":{"winPct":39.3},"chrono":{"winPct":27.0},"mage":{"winPct":51.2},"warband":{"winPct":80.2},"arcane":{"winPct":10.1},"giants":{"winPct":65.1},"ice":{"winPct":49.2},"curse":{"winPct":29.3},"fire":{"winPct":54.8},"gnomes":{"winPct":85.7}},"firstPct":55.5}}};const VERSION="v298 2026-12-10";
+const BALANCE={"version":"v28","generated":"2026-09-30","modes":{"ffa":{"games":400,"armies":{"gnomes":{"winPct":37.4,"firstOutPct":23.9},"curse":{"winPct":25,"firstOutPct":20.6},"chrono":{"winPct":10.7,"firstOutPct":44},"mage":{"winPct":39.4,"firstOutPct":8.5},"arcane":{"winPct":17.3,"firstOutPct":15.3},"rift":{"winPct":16.1,"firstOutPct":23.2},"warband":{"winPct":24.8,"firstOutPct":13.7},"ice":{"winPct":13.2,"firstOutPct":17.2},"giants":{"winPct":34.9,"firstOutPct":12.8},"fire":{"winPct":27.2,"firstOutPct":10.1}}},"team":{"games":400,"armies":{"mage":{"winPct":58.2},"curse":{"winPct":48.2},"fire":{"winPct":58.5},"ice":{"winPct":42.4},"gnomes":{"winPct":68.0},"giants":{"winPct":57.7},"warband":{"winPct":62.6},"chrono":{"winPct":45.5},"arcane":{"winPct":18.0},"rift":{"winPct":41.8}}},"duel":{"games":400,"armies":{"rift":{"winPct":39.3},"chrono":{"winPct":27.0},"mage":{"winPct":51.2},"warband":{"winPct":80.2},"arcane":{"winPct":10.1},"giants":{"winPct":65.1},"ice":{"winPct":49.2},"curse":{"winPct":29.3},"fire":{"winPct":54.8},"gnomes":{"winPct":85.7}},"firstPct":55.5}}};const VERSION="v299 2026-12-10";
 /* Hexmarch tabletop view: a tilted, rotatable board with standing miniatures, drawn on the 2D canvas.
    World units: hex radius 1, x = √3(q + r/2), z = 1.5r, y up. */
 let VIEW='3d';try{VIEW=localStorage.getItem('hexmarch.view')||'3d'}catch(e){}
@@ -14588,6 +14615,15 @@ function cowDraw(now){if(!G||!G.realm||G.phase||typeof cowMilkOn!=='function'||!
       ctx.beginPath();ctx.arc(hx,hy,SZ*0.5,0,7);ctx.lineWidth=2.5;ctx.strokeStyle=col;ctx.globalAlpha=0.55+0.35*Math.sin((now||0)/300);ctx.stroke();ctx.globalAlpha=1}}
   ctx.restore()}
 {const f0=sitesDraw;sitesDraw=function(now){f0.apply(this,arguments);try{cowDraw(now)}catch(e){}}}
+/* v299 THE FROZEN WALK ON COMMAND, on screen: while Command the Frozen is aimed, a dashed line runs from every statue that will walk to the hex where it
+   will stand, and a line over the Queen says how many statues answer and how many walk. Read from the engine's one list (commandWalkPlan). */
+function commandWalkDraw(){if(!G||!G.amode||G.sel==null||!ABIL[G.amode]||ABIL[G.amode].special!=='command'||typeof commandWalkPlan!=='function')return;const u=byId(G.sel);if(!u)return;
+  const pl=commandWalkPlan(u);if(!pl.length)return;const fs=Math.max(11,hexPx()*0.4);let wk=0;
+  for(const x of pl){if(!x.o)continue;wk++;const [x0,y0]=vPos(x.s.q,x.s.r,0),[x1,y1]=vPos(x.o.q,x.o.r,0),a=Math.atan2(y1-y0,x1-x0),h=Math.max(7,hexPx()*0.28);
+    ctx.save();ctx.setLineDash([6,5]);ctx.lineWidth=3;ctx.strokeStyle='rgba(191,239,255,.95)';ctx.beginPath();ctx.moveTo(x0,y0);ctx.lineTo(x1,y1);ctx.stroke();ctx.setLineDash([]);
+    ctx.fillStyle='rgba(191,239,255,.95)';ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x1-h*Math.cos(a-0.5),y1-h*Math.sin(a-0.5));ctx.lineTo(x1-h*Math.cos(a+0.5),y1-h*Math.sin(a+0.5));ctx.closePath();ctx.fill();ctx.restore()}
+  const [x,y]=uxHead(u);uxPill(x,y-fs*4.6/* above the Cast buttons */,`${pl.length} statue${pl.length===1?'':'s'} answer${pl.length===1?'s':''}`+(wk?` · ${wk} walk${wk===1?'s':''} in`:' · none needs to walk'),'#bfefff','#11151c',fs*0.85)}
+{const ud0=uxDraw;uxDraw=function(now){ud0(now);try{commandWalkDraw()}catch(e){}}}
 
 /* v117 ACTION CAMERA, stage 1 (owner 23 Oct 2026: "watch attacks and abilities happen, with a camera that follows the attack or the projectile").
    1. On EVERY turn (yours too) an attack, ability or death that happens off screen pulls the camera there; a long shot (5+ hexes) is followed from shooter to target.
