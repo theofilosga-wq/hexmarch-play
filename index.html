@@ -8456,7 +8456,7 @@ function rsPay(u){if(!u||!u.st||!alive(u))return;u.st.winded=2;if(!SIM){try{fx(u
 {const f0=grounded;grounded=function(u){if(winded(u))return true;return f0.apply(this,arguments)}}
 {const f0=moveOpts;moveOpts=function(u,ignoreState){if(!ignoreState&&winded(u))return new Map();return f0.apply(this,arguments)}}
 
-const BALANCE={"version":"v28","generated":"2026-09-30","modes":{"ffa":{"games":400,"armies":{"gnomes":{"winPct":37.4,"firstOutPct":23.9},"curse":{"winPct":25,"firstOutPct":20.6},"chrono":{"winPct":10.7,"firstOutPct":44},"mage":{"winPct":39.4,"firstOutPct":8.5},"arcane":{"winPct":17.3,"firstOutPct":15.3},"rift":{"winPct":16.1,"firstOutPct":23.2},"warband":{"winPct":24.8,"firstOutPct":13.7},"ice":{"winPct":13.2,"firstOutPct":17.2},"giants":{"winPct":34.9,"firstOutPct":12.8},"fire":{"winPct":27.2,"firstOutPct":10.1}}},"team":{"games":400,"armies":{"mage":{"winPct":58.2},"curse":{"winPct":48.2},"fire":{"winPct":58.5},"ice":{"winPct":42.4},"gnomes":{"winPct":68.0},"giants":{"winPct":57.7},"warband":{"winPct":62.6},"chrono":{"winPct":45.5},"arcane":{"winPct":18.0},"rift":{"winPct":41.8}}},"duel":{"games":400,"armies":{"rift":{"winPct":39.3},"chrono":{"winPct":27.0},"mage":{"winPct":51.2},"warband":{"winPct":80.2},"arcane":{"winPct":10.1},"giants":{"winPct":65.1},"ice":{"winPct":49.2},"curse":{"winPct":29.3},"fire":{"winPct":54.8},"gnomes":{"winPct":85.7}},"firstPct":55.5}}};const VERSION="v313 2026-12-19";
+const BALANCE={"version":"v28","generated":"2026-09-30","modes":{"ffa":{"games":400,"armies":{"gnomes":{"winPct":37.4,"firstOutPct":23.9},"curse":{"winPct":25,"firstOutPct":20.6},"chrono":{"winPct":10.7,"firstOutPct":44},"mage":{"winPct":39.4,"firstOutPct":8.5},"arcane":{"winPct":17.3,"firstOutPct":15.3},"rift":{"winPct":16.1,"firstOutPct":23.2},"warband":{"winPct":24.8,"firstOutPct":13.7},"ice":{"winPct":13.2,"firstOutPct":17.2},"giants":{"winPct":34.9,"firstOutPct":12.8},"fire":{"winPct":27.2,"firstOutPct":10.1}}},"team":{"games":400,"armies":{"mage":{"winPct":58.2},"curse":{"winPct":48.2},"fire":{"winPct":58.5},"ice":{"winPct":42.4},"gnomes":{"winPct":68.0},"giants":{"winPct":57.7},"warband":{"winPct":62.6},"chrono":{"winPct":45.5},"arcane":{"winPct":18.0},"rift":{"winPct":41.8}}},"duel":{"games":400,"armies":{"rift":{"winPct":39.3},"chrono":{"winPct":27.0},"mage":{"winPct":51.2},"warband":{"winPct":80.2},"arcane":{"winPct":10.1},"giants":{"winPct":65.1},"ice":{"winPct":49.2},"curse":{"winPct":29.3},"fire":{"winPct":54.8},"gnomes":{"winPct":85.7}},"firstPct":55.5}}};const VERSION="v314 2026-12-21";
 /* Hexmarch tabletop view: a tilted, rotatable board with standing miniatures, drawn on the 2D canvas.
    World units: hex radius 1, x = √3(q + r/2), z = 1.5r, y up. */
 let VIEW='3d';try{VIEW=localStorage.getItem('hexmarch.view')||'3d'}catch(e){}
@@ -8576,7 +8576,7 @@ function draw3D(now){
       else{const dz=dangerHexes();groundRing(x,z,mv.run?0.15:0.24,'#0b0e14',1.5,mv.gate?'#12d69a':mv.pilot!=null?'#ff6ec7':mv.merge!=null?'#6a5cff':dz&&dz.has(k)?'#ff6b5b':mv.run?'#8fb4e8':'#ece8dd')}}
   }
   // bold gold border around the whole Heart so it never reads as ordinary ground
-  {ctx.strokeStyle='#ffd766';ctx.lineWidth=Math.max(2,CAM.S*0.09);ctx.lineCap='round';
+  if(!(G.realm&&typeof fallPre==='function'&&fallPre()))/* v314: not across the standing city's wall in the opening film */{ctx.strokeStyle='#ffd766';ctx.lineWidth=Math.max(2,CAM.S*0.09);ctx.lineCap='round';
    for(const [q,r] of ringCells()){if(!isHeart(q,r))continue;const [x,z]=world(q,r);const p=hexTop(x,z,0.985,0);
      for(let i=0;i<6;i++){const nq=q+[1,0,-1,-1,0,1][i],nr=r+[0,1,1,0,-1,-1][i];if(isHeart(nq,nr))continue;ctx.beginPath();ctx.moveTo(p[i][0],p[i][1]);ctx.lineTo(p[(i+1)%6][0],p[(i+1)%6][1]);ctx.stroke()}}}
   {polyPath(hexTop(0,0,0.97,0));ctx.fillStyle='rgba(255,236,160,.55)';ctx.fill();polyPath(hexTop(0,0,0.88,0));ctx.strokeStyle='#fff3c4';ctx.lineWidth=Math.max(2,CAM.S*0.1);ctx.stroke();
@@ -9349,7 +9349,7 @@ function glBuildStatics(){
     for(const k in chunks){const list=chunks[k];const fm=new T.InstancedMesh(FOREST_GEO.geo,FOREST_GEO.mat,list.length);fm.castShadow=false;fm.receiveShadow=true;
       list.forEach((t,i)=>{o.position.set(t[0],0.02-bb.y0*sc,t[2]);o.rotation.set(0,t[3],0);o.scale.setScalar(sc);o.updateMatrix();fm.setMatrixAt(i,o.matrix)});fm.userData.forest={sc,y0:bb.y0,list,PH};fm.computeBoundingSphere();grp.add(fm);GL.forestMeshes.push(fm);
       if(proxyGeo){const pm=new T.InstancedMesh(proxyGeo,proxyMat,list.length);pm.castShadow=true;pm.receiveShadow=false;list.forEach((t,i)=>{o.position.set(t[0],0.02+PH/2,t[2]);o.rotation.set(0,0,0);o.scale.setScalar(1);o.updateMatrix();pm.setMatrixAt(i,o.matrix)});pm.userData.forest={proxy:1};pm.computeBoundingSphere();grp.add(pm);fm.userData.forest.proxy=pm}}}else GL.forestMeshes=null
-  if(cityWallUp()){const bb=CITY_WALL.bb,o=CITY_WALL.src.clone();const target=2*(G.heartR+1)*S3+1.3;const sc=target/Math.max(bb.w||1,bb.d||1);o.scale.setScalar(sc);o.position.set(-bb.cx*sc,0.03-bb.y0*sc+(landOn()?LAND.city:0),-bb.cz*sc);
+  if(cityWallUp()){const bb=CITY_WALL.bb,o=CITY_WALL.src.clone();const target=2*(G.heartR+1)*S3+1.3;const sc=target/Math.max(bb.w||1,bb.d||1);o.scale.setScalar(sc);o.position.set(-bb.cx*sc,0.03-bb.y0*sc+(landOn()?LAND.city-LAND.hill.sink:0),-bb.cz*sc);
     o.traverse(m=>{if(m.isMesh){m.castShadow=innerWidth>=1000;m.receiveShadow=true}});const pv=new T.Group();pv.rotation.y=bb.w<bb.d?Math.PI/6:0;/* the ring's corners must lie on the x axis, like the hex ring's */pv.add(o);grp.add(pv);GL.cityWall=pv}else GL.cityWall=null
   if(cityUp()){const bb=CITY.bb,o=CITY.src.clone();const target=2*G.heartR*S3-0.4;const sc=target/Math.max(bb.w||1,bb.d||1);o.scale.setScalar(sc);o.position.set(-bb.cx*sc,0.03-bb.y0*sc+(landOn()?LAND.city:0),-bb.cz*sc);o.traverse(m=>{if(m.isMesh){m.castShadow=innerWidth>=1000;m.receiveShadow=true}});grp.add(o);GL.city=o}else GL.city=null
   add(tree(glInst(L.trunk,gGeo('trunk',()=>{const g=new T.CylinderGeometry(0.06,0.1,0.45,6);g.translate(0,0,0);return g}),gMat('#6b4a2e')),L.trunk));
@@ -9933,7 +9933,7 @@ function glWorldGrow(L,WLK){const k=WORLD,up=(t,f,w)=>{t[1]*=f;t[5]=(t[5]||t[4]|
    One continuous ground replaces the hex tiles and the cone mountains: blocked hexes are ridges and cliffs, rivers run in a bed, the city stands on a
    rock with rubble ramps at the breaches, and the ground turns from green to dust to ash toward the city. Rules untouched: which hexes block is the same.
    Hidden switch for the prototype: localStorage hexmarch.land = '1' (no menu entry). Units, overlays and taps follow the ground through landY / proj. */
-const LAND={water:-0.13,rock:1.25,rockVar:0.55,thicket:0.3,river:-0.32,city:2.3,ramp:1.15,step:0.36,k:1.62},LANDC=new Map(),LANDH=new Map();
+const LAND={water:-0.13,rock:1.25,rockVar:0.55,thicket:0.3,river:-0.32,city:2.1,ramp:1.15,step:0.36,k:1.62,hill:{flat:0.5,steps:3,band:0.2,dip:0.4,sink:0.1,n:3}},LANDC=new Map(),LANDH=new Map();
 /* SCALE TEST (owner 11 Dec 2026: "I want the map to look as if the figures are inside the world; the figures are much bigger than the trees; the heights
    are not right"). Hidden switch: the page address ending in ?scale=1, or localStorage hexmarch.scale = '1' (read once at load; no menu entry, off for everyone): figures a quarter smaller, the
    world grown against a soldier. Look only, never a rule. The numbers are multipliers of today's sizes. */
@@ -9950,16 +9950,26 @@ function sclTreeMesh(m,list){if(!SCL_ON||!m)return m;const T=THREE;m.geometry=m.
     sh.fragmentShader='varying float vF;\n'+sh.fragmentShader.replace('#include <clipping_planes_fragment>','#include <clipping_planes_fragment>\nif(vF>0.0){vec2 p=floor(gl_FragCoord.xy);float i=mod(p.x,2.0)+2.0*mod(p.y,2.0);float t=i<0.5?0.125:i<1.5?0.625:i<2.5?0.875:0.375;if(t<vF)discard;}')};
   mat.customProgramCacheKey=()=>'treefade';m.material=mat;return m}
 function landOn(){if(!(G&&G.realm))return false;try{return localStorage.getItem('hexmarch.land2')!=='0'}catch(e){return true}}/* v207 (owner could not find the switch): the new land is ON by default; the button beside Flat map turns it off */
-function landH(q,r){const k=q+','+r;let h=LANDH.get(k);if(h!==undefined)return h;h=0;
+/* v314 THE CITY'S HILL (owner 19 Dec 2026: "the city's walls do not sit well on the hill"). The hill was the hexes of the city at one height, smoothed:
+   its edge followed the hex outlines, lumps and all, and the wall's flat base hung over the slope. Now the hill is drawn from the wall's own shape:
+   landHN = how far a point is from the centre measured as a hexagon with its corners on the x axis (the wall ring's shape); a level top that reaches
+   LAND.hill.flat of a ring past the wall ring's hex centres, then LAND.hill.steps low steps down, one a ring, each level where the hexes' centres are
+   (units and the marks on the ground stand level). A hex's height = its own ground (landH0: rock, river, a breach's dip) + the hill under it.
+   Look only. With a river in the rings the steps would cross, the hill keeps no steps (LAND.hill.n is set in landBuild). */
+function landHN(x,z){const a=Math.abs(z),b=Math.abs(x*0.8660254+z*0.5),c=Math.abs(z*0.5-x*0.8660254);return Math.max(a,b,c)/0.8660254}
+function landHill(x,z){if(!(G&&G.realm))return 0;const HL=LAND.hill,H=LAND.city,n=HL.n,g=landHN(x,z)/S3-(G.heartR+1);if(g<=HL.flat)return H;const i=Math.floor(g);if(i>n)return 0;
+  const lv=j=>H*Math.max(0,1-j/(n+1)),u=g-i,a=i===0?HL.flat:HL.band,b=1-HL.band;if(u<=a)return lv(i);if(u>=b)return lv(i+1);const t=(u-a)/(b-a);return lv(i)+(lv(i+1)-lv(i))*t*t*(3-2*t)}
+function landH0(q,r){const k=q+','+r;let h=LANDH.get(k);if(h!==undefined)return h;h=0;
   if(!inR(q,r))h=null;else{const d=hd(q,r,0,0),f=featAt(q,r),lk=G.wallLook&&G.wallLook[k];
-    if(d<=G.heartR)h=LAND.city;else if(d===G.heartR+1)h=(f==='rock'||centreWalled())?LAND.city:LAND.ramp;
+    if(d<=G.heartR)h=0;else if(d===G.heartR+1)h=(f==='rock'||centreWalled()||landPre())?0:-LAND.hill.dip;/* a breach is a dip in the rim */
     else if(f==='rock')h=lk==='ruinwall'?(landPre()?0:0.36):landLair(q,r)?(1.5+(3-landLair(q,r))*0.55+hexRand(q,r,1)*0.5)*sclK('lair'):lk==='thicket'?LAND.thicket:(LAND.rock+hexRand(q,r,1)*LAND.rockVar)*sclRock(q,r);
     else if(f==='river')h=LAND.river;else if(G.realm&&!f&&isRoad(q,r))h=(G.wallLook&&G.wallLook[k]==='bridge')?-0.18:-0.2;else if(f==='hill')h=0.42}
   LANDH.set(k,h);return h}
+function landH(q,r){const h=landH0(q,r);if(h===null)return h;return h+landHill(S3*(q+r/2),1.5*r)}
 function landY(x,z){const ck=Math.round(x*6)+','+Math.round(z*6);let y=LANDC.get(ck);if(y!==undefined)return y;
   const rf=z/1.5,qf=x/S3-rf/2;const q0=Math.round(qf),r0=Math.round(rf);let sw=0,sh=0;
-  for(let dq=-2;dq<=2;dq++)for(let dr=-2;dr<=2;dr++){const q=q0+dq,r=r0+dr;const h=landH(q,r);if(h===null)continue;const hx=S3*(q+r/2),hz=1.5*r;const d=Math.hypot(x-hx,z-hz)/LAND.k;if(d>=1)continue;const w=(1-d*d)*(1-d*d);sw+=w;sh+=w*h}
-  y=sw?sh/sw:0;if(y>0.5){const cf=Math.min(1,Math.max(0,Math.hypot(x,z)/S3-(G.heartR+2))),rg=1-Math.abs(2*landF(x*0.55,z*0.55)-1);y+=(Math.sin(x*2.3+z*1.1)*Math.cos(z*2.7-x*0.6))*0.14*Math.min(1,y)*(1-cf)+(rg-0.5)*0.95*cf*Math.min(1,(y-0.5)*2.5)}/* v208: ridges */LANDC.set(ck,y);return y}
+  for(let dq=-2;dq<=2;dq++)for(let dr=-2;dr<=2;dr++){const q=q0+dq,r=r0+dr;const h=landH0(q,r);if(h===null)continue;const hx=S3*(q+r/2),hz=1.5*r;const d=Math.hypot(x-hx,z-hz)/LAND.k;if(d>=1)continue;const w=(1-d*d)*(1-d*d);sw+=w;sh+=w*h}
+  y=sw?sh/sw:0;if(y>0.5){const cf=Math.min(1,Math.max(0,Math.hypot(x,z)/S3-(G.heartR+2))),rg=1-Math.abs(2*landF(x*0.55,z*0.55)-1);y+=(Math.sin(x*2.3+z*1.1)*Math.cos(z*2.7-x*0.6))*0.14*Math.min(1,y)*(1-cf)+(rg-0.5)*0.95*cf*Math.min(1,(y-0.5)*2.5)}/* v208: ridges */y+=landHill(x,z);LANDC.set(ck,y);return y}
 function landY0(x,z){if(!landOn())return 0;const rf=z/1.5,q=Math.round(x/S3-rf/2),r=Math.round(rf);if(G.wallLook&&G.wallLook[q+','+r]==='bridge'&&isRoad(q,r))return -0.1;/* on the stepping stones *//* on the deck */return landY(x,z)}
 {const p0=proj;proj=function(x,z,y){return p0(x,z,(y||0)+landY0(x,z))}}
 function landStatics(L,WLK){L.peak.length=0;L.snow.length=0;L.peak2.length=0;L.water.length=0;L.shallow.length=0;const flat=new Set(['water','shallow','fmodel','deck2','rail','bpost']);for(const n of ['deck2','rail','bpost'])for(const t of L[n])t[1]+=0.12;
@@ -9969,10 +9979,11 @@ function landStatics(L,WLK){L.peak.length=0;L.snow.length=0;L.peak2.length=0;L.w
   for(const [q,r] of ringCells()){const k=key(q,r),f=featAt(q,r),d=hd(q,r,0,0);const [x,z]=world(q,r);
     if(f==='rock'&&!(G.wallLook&&G.wallLook[k])&&d>G.heartR+1&&d>11)for(let i=0;i<2;i++){if(hexRand(q,r,20+i)>0.75)continue;const tx=x+(hexRand(q,r,30+i)-0.5)*1.1,tz=z+(hexRand(q,r,40+i)-0.5)*1.1,tall=(1.1+hexRand(q,r,50+i)*0.7)*sclK('tree'),gy=landY(tx,tz),TW=sclK('treeW');L.trunk.push([tx,gy+tall*0.22,tz,0,TW,tall,0,0,TW,q,r]);L.pine.push([tx,gy+tall*0.62,tz,hexRand(q,r,60+i)*3,1.1*TW,tall,0,0,1.1*TW,q,r])}
     if(!f&&d>G.heartR+2&&d<=14&&hexRand(q,r,70)<0.06&&!isRoad(q,r)){const bx=x+(hexRand(q,r,71)-0.5)*0.9,bz=z+(hexRand(q,r,72)-0.5)*0.9,sc=0.5+hexRand(q,r,73)*0.6;(L.flung=L.flung||[]).push([bx,landY(bx,bz)+0.05,bz,hexRand(q,r,74)*6.28,sc,sc,0.5+hexRand(q,r,75)*0.5,0.3,sc])}}}
+function landHillSet(){let n=LAND.hill.steps;try{if(G&&G.realm)for(const [q,r] of ringCells()){const d=hd(q,r,0,0);if(d>G.heartR+1&&d<=G.heartR+1+LAND.hill.steps&&featAt(q,r)==='river'){n=0;break}}}catch(e){}LAND.hill.n=n}
 function landN(x,z){const xi=Math.floor(x),zi=Math.floor(z),fx=x-xi,fz=z-zi,h=(a,b)=>{const t=Math.sin(a*127.1+b*311.7)*43758.5453;return t-Math.floor(t)},u=fx*fx*(3-2*fx),v=fz*fz*(3-2*fz);return (h(xi,zi)*(1-u)+h(xi+1,zi)*u)*(1-v)+(h(xi,zi+1)*(1-u)+h(xi+1,zi+1)*u)*v}
 function landF(x,z){return landN(x,z)*0.55+landN(x*2.1+7,z*2.1+3)*0.3+landN(x*4.3+1,z*4.3+9)*0.15}
 /* v208: richer ground: meadow with dry patches, dark forest floor, sandy shores, deep water beds, layered rock */
-function landCol(x,z,y,ny,c){LCOL.f=0;const d=Math.hypot(x,z)/S3,n=landF(x*0.22,z*0.22),n2=landF(x*0.9+20,z*0.9+5),n3=landN(x*3.1,z*3.1);const rf=z/1.5,q=Math.round(x/S3-rf/2),r=Math.round(rf),inb=inR(q,r);
+function landCol(x,z,y,ny,c){LCOL.f=0;const hy=landHill(x,z),yf=y-hy;/* v314: on the city's hill the ground is judged as the ground it would be without the hill */const d=Math.hypot(x,z)/S3,n=landF(x*0.22,z*0.22),n2=landF(x*0.9+20,z*0.9+5),n3=landN(x*3.1,z*3.1);const rf=z/1.5,q=Math.round(x/S3-rf/2),r=Math.round(rf),inb=inR(q,r);
   let live=Math.min(1,Math.max(0,(d+n*4-14)/5)),dead=Math.min(1,Math.max(0,(8.5-d+n*2.5)/3.5));const pre=landPre();if(pre){live=1;dead=0}let gG=live*(1-dead),gS=(1-live)*(1-dead),gD=dead,gR=0,gK=0;/* v223: before the Fall the whole land is alive */
   c.setRGB(0.21+0.07*n2+0.03*n3,0.36+0.11*n+0.04*n3,0.13+0.04*n2);c.lerp(LCOL.a.setRGB(0.13,0.29,0.17),Math.max(0,0.55-n)*0.9);if(inb&&featAt(q,r)==='hill')c.lerp(LCOL.a.setRGB(0.42,0.48,0.20),0.4);c.lerp(LCOL.a.setRGB(0.50,0.49,0.24),Math.min(1,Math.max(0,(n2-0.56)*5))*0.45);
   if(inb&&featAt(q,r)==='forest')c.lerp(LCOL.a.setRGB(0.16,0.26,0.12),0.55);
@@ -9980,17 +9991,17 @@ function landCol(x,z,y,ny,c){LCOL.f=0;const d=Math.hypot(x,z)/S3,n=landF(x*0.22,
   const dust=LCOL.a.setRGB(0.50+0.07*n2,0.43+0.05*n,0.31+0.04*n3);c.lerp(dust,1-live);
   const ash=LCOL.b.setRGB(0.15+0.04*n2,0.13+0.03*n,0.17+0.07*n);c.lerp(ash,dead);
   if(live>0.55&&y>-0.05&&y<0.25){const wx=x+(landN(x*0.9+3,z*0.9)-0.5)*1.3,wz=z+(landN(x*0.9,z*0.9+7)-0.5)*1.3,r2=Math.round(wz/1.5),q2=Math.round(wx/S3-wz/1.5/2);if(inR(q2,r2)&&landField(q2,r2)){c.lerp(LCOL.a.setRGB(0.74+0.05*n3,0.61+0.04*n3,0.27),0.8);LCOL.f=1;gG*=0.2;gS*=0.2}}
-  if(y>-0.1&&y<0.5){const rd=landRoadD(x,z);if(rd<0.62){const w=Math.min(1,(0.62-rd)/0.3)*0.85;c.lerp(LCOL.a.setRGB(0.56-0.2*dead+0.04*n2,0.46-0.18*dead,0.33-0.1*dead),w);gR=w;gG*=1-w;gS*=1-w;gD*=1-w}}
+  if(yf>-0.1&&yf<0.5){const rd=landRoadD(x,z);if(rd<0.62){const w=Math.min(1,(0.62-rd)/0.3)*0.85;c.lerp(LCOL.a.setRGB(0.56-0.2*dead+0.04*n2,0.46-0.18*dead,0.33-0.1*dead),w);gR=w;gG*=1-w;gS*=1-w;gD*=1-w}}
   if(y<-0.012){const ws=Math.min(1,(-0.012-y)*10);gG*=1-ws;gS*=1-ws;gD*=1-ws*0.5;gR*=1-ws}
   if(y<-0.012)c.lerp(LCOL.a.setRGB(0.62,0.56,0.40),Math.min(1,(-0.012-y)*10)*(1-dead)*0.8);
   if(y<-0.13)c.lerp(LCOL.a.setRGB(0.07,0.16,0.22),Math.min(1,(-0.13-y)*7));if(Math.abs(y-LAND.water)<0.035)c.lerp(LCOL.a.setRGB(0.86,0.92,0.9),0.5*(1-dead));/* foam at the shore */
   if(inb&&!pre&&G.wallLook&&G.wallLook[q+','+r]==='ruinwall'){const m=0.62+0.14*n3-0.2*dead;c.lerp(LCOL.a.setRGB(m*1.05,m,m*0.9),0.8);gG*=0.2;gS*=0.2;gD*=0.2;gR*=0.2}/* v214: marble rubble */
   if(inb&&y>-0.08&&G.wallLook&&G.wallLook[q+','+r]==='bridge')c.lerp(LCOL.a.setRGB(0.50+0.07*n3,0.46+0.06*n3,0.40),0.85);/* v210: a stone causeway */if(inb&&G.wallLook&&G.wallLook[q+','+r]==='bridge'){gG*=0.15;gS*=0.15;gD*=0.15;gR*=0.15}
-  const steep=Math.min(1,Math.max(0,(0.93-ny)*5)),high=Math.min(1,Math.max(0,(y-0.45)*2.2));const rk=Math.max(steep,high*(1-0.75*live));
+  const steep=Math.min(1,Math.max(0,(0.93-ny)*5)),high=Math.min(1,Math.max(0,(yf-0.45)*2.2));const rk=Math.max(steep,high*(1-0.75*live));
   if(rk>0){const st=0.5+0.5*Math.sin(y*9+n2*6),g=0.27+0.16*n2+0.13*st-0.10*dead+0.10*high+0.08*(n3-0.5),wm=n*(1-dead);c.lerp(LCOL.b.setRGB(g*(1+0.16*wm),g*(1+0.02*wm),g*(1-0.14*wm)+0.03*dead),rk);gK=rk;gG*=1-rk;gS*=1-rk;gD*=1-rk;gR*=1-rk}
   {const r0=c.r,g0=c.g,b0=c.b;landColExtra(x,z,y,ny,c);const ch=1-Math.min(1,(Math.abs(c.r-r0)+Math.abs(c.g-g0)+Math.abs(c.b-b0))*3);const G5=LCOL.g;G5[0]=gG*ch;G5[1]=gR*ch;G5[2]=gS*ch;G5[3]=gD*ch;G5[4]=gK*ch}}
 const LCOL={a:null,b:null,g:[0,0,0,0,0]};
-function landBuild(){LANDF.clear();landRoads();if(GL.land){GL.scene.remove(GL.land);GL.land.traverse(o=>{if(o.geometry)o.geometry.dispose()});GL.land=null}LANDH.clear();LANDC.clear();
+function landBuild(){LANDF.clear();landRoads();landHillSet();if(GL.land){GL.scene.remove(GL.land);GL.land.traverse(o=>{if(o.geometry)o.geometry.dispose()});GL.land=null}LANDH.clear();LANDC.clear();
   if(GL.tileSets)for(const s of Object.values(GL.tileSets))s.visible=!landOn();if(!landOn())return;const T=THREE;LCOL.a=new T.Color();LCOL.b=new T.Color();
   const HW=G.rect?G.rect.hw+1.2:(G.Rv||G.R)*S3,HH=G.rect?G.rect.hh+1.2:(G.Rv||G.R)*1.5,st=innerWidth>=1000?LAND.step:0.5,M=innerWidth>=1000?26:16,nx=Math.ceil(2*(HW+M)/st),nz=Math.ceil(2*(HH+M)/st),OUT=new Float32Array((nx+1)*(nz+1));
   LANDB={HW:HW,HH:HH,M:M};landSites();const geo=new T.PlaneGeometry(2*(HW+M),2*(HH+M),nx,nz);geo.rotateX(-Math.PI/2);const P=geo.attributes.position;
@@ -10052,7 +10063,7 @@ function landCaves(L){L.cave=[];L.arch=[];for(const R of (G.rooms||[]).filter(x=
     L.cave.push([x,0.15,z,0,1,1.05,0,0,1]);L.arch.push([x-Math.cos(best)*0.3,0.1,z-Math.sin(best)*0.3,-best+Math.PI/2,1.05])}}
 /* v201: the owner's Tripo pieces on the land: the flung wall block (models/map_wall-block.glb) and the ruined building (models/map_ruin.glb, on every
    ruined-wall hex), drawn as instanced copies. Add a piece: a file in LAND_FILES, a list in landModels, an add() line in glBuildStatics. */
-const LAND_FILES={block:'models/map_wall-block.glb',ruin:'models/map_ruin.glb',farm:'models/map_farmhouse.glb',mill:'models/map_windmill.glb',mine:'models/map_drake-cave.glb',totem:'models/camps_rift-totem.glb',statue:'models/map_king-statue.glb',rubble:'models/map_marble-rubble.glb',stone:'models/camps_crown-stone.glb',grave:'models/curse_grave.glb'},LANDM={};if(!sclOn())delete LAND_FILES.rubble;/* 16 Dec 2026: the marble heaps wait for the owner's word; until then they show only with the scale switch */
+const LAND_FILES={block:'models/map_wall-block.glb',ruin:'models/map_ruin.glb',farm:'models/map_farmhouse.glb',mill:'models/map_windmill.glb',mine:'models/map_drake-cave.glb',totem:'models/camps_rift-totem.glb',statue:'models/map_king-statue.glb',rubble:'models/map_marble-rubble.glb',stone:'models/camps_crown-stone.glb',grave:'models/curse_grave.glb'},LANDM={};/* v314 (owner 19 Dec 2026: yes to the marble heaps in place of the white cubes): the heaps show for everyone */
 /* v290: the Money Cow became the Drake Hoard (code-built heap until the owner's model comes; models/camps_money-cow.glb is unused) */MODELS['Cracked Wall']={file:'models/camps_cracked-wall.glb',h:1.7};/* v202: the owner's models */
 function landModelsLoad(){for(const k in LAND_FILES){if(LANDM[k]!==undefined)continue;LANDM[k]=false;glModel(LAND_FILES[k]).then(src=>{let mesh=null;src.traverse(m=>{if(m.isMesh&&!mesh)mesh=m});if(!mesh)return;src.updateMatrixWorld(true);const geo=mesh.geometry.clone();geo.applyMatrix4(mesh.matrixWorld);geo.computeBoundingBox();const b=geo.boundingBox;const mat=mesh.material.clone();if(mat.map&&mat.emissive){mat.emissive.set('#ffffff');mat.emissiveMap=mat.map;mat.emissiveIntensity=k==='rubble'?0.12:0.38}/* lifts the marble toward the white of the concept art */LANDM[k]={geo,mat,w:Math.max(b.max.x-b.min.x,b.max.z-b.min.z)||1,y0:b.min.y,cx:(b.max.x+b.min.x)/2,cz:(b.max.z+b.min.z)/2};glModelIn()}).catch(()=>{})}}
 function landInst(M,list,k){if(!M||!list.length)return null;const m=new THREE.InstancedMesh(M.geo,M.mat,list.length);const o=new THREE.Object3D();
