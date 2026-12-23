@@ -737,7 +737,9 @@ body.focus.fwide .menupanel{pointer-events:auto}
 .coach-x{all:unset;cursor:pointer;flex:none;width:28px;height:28px;border-radius:8px;display:grid;place-items:center;color:#aab3c5;border:1px solid #34405a}.coach-x:hover{background:rgba(255,255,255,.08);color:#fff}
 body.cine .coach{visibility:hidden}
 @media (max-width:700px){.coach{font-size:13.5px;padding:7px 8px 7px 11px}}
-
+/* v325: after the opening the bars of the game screen come in softly (opacity only: nothing here may capture their fixed buttons) */
+@keyframes hudin{from{opacity:0}to{opacity:1}}
+body.hudin.fwide .turnbar,body.hudin.fwide .scorestrip,body.hudin.fwide .engrow,body.hudin.fwide .dock,body.hudin #annFeed{animation:hudin .6s ease-out both}
 
 </style>
 
@@ -8600,7 +8602,7 @@ function qflagText(){return 'The ruins of a Ruin Chest become the spawn site of 
 function gateText(){return RULES.FLAG_GATE?' A unit that has not moved and stands in your base, or on or beside a spawn site you own, may use its move to step to any other of them.':''}
 {const f0=realmGoalText;realmGoalText=function(m){const o=f0.apply(this,arguments);if(o&&m&&m.monster==='chest'&&G.realm&&RULES.QUARTER_FLAG&&qflagAt(m.q,m.r))o.get=(o.get||'')+' The ruins become your spawn site: you call units there, and your units step between your base and it. An enemy unit that stands on it takes it.';return o}}
 
-const BALANCE={"version":"v28","generated":"2026-09-30","modes":{"ffa":{"games":400,"armies":{"gnomes":{"winPct":37.4,"firstOutPct":23.9},"curse":{"winPct":25,"firstOutPct":20.6},"chrono":{"winPct":10.7,"firstOutPct":44},"mage":{"winPct":39.4,"firstOutPct":8.5},"arcane":{"winPct":17.3,"firstOutPct":15.3},"rift":{"winPct":16.1,"firstOutPct":23.2},"warband":{"winPct":24.8,"firstOutPct":13.7},"ice":{"winPct":13.2,"firstOutPct":17.2},"giants":{"winPct":34.9,"firstOutPct":12.8},"fire":{"winPct":27.2,"firstOutPct":10.1}}},"team":{"games":400,"armies":{"mage":{"winPct":58.2},"curse":{"winPct":48.2},"fire":{"winPct":58.5},"ice":{"winPct":42.4},"gnomes":{"winPct":68.0},"giants":{"winPct":57.7},"warband":{"winPct":62.6},"chrono":{"winPct":45.5},"arcane":{"winPct":18.0},"rift":{"winPct":41.8}}},"duel":{"games":400,"armies":{"rift":{"winPct":39.3},"chrono":{"winPct":27.0},"mage":{"winPct":51.2},"warband":{"winPct":80.2},"arcane":{"winPct":10.1},"giants":{"winPct":65.1},"ice":{"winPct":49.2},"curse":{"winPct":29.3},"fire":{"winPct":54.8},"gnomes":{"winPct":85.7}},"firstPct":55.5}}};const VERSION="v324 2026-12-22";
+const BALANCE={"version":"v28","generated":"2026-09-30","modes":{"ffa":{"games":400,"armies":{"gnomes":{"winPct":37.4,"firstOutPct":23.9},"curse":{"winPct":25,"firstOutPct":20.6},"chrono":{"winPct":10.7,"firstOutPct":44},"mage":{"winPct":39.4,"firstOutPct":8.5},"arcane":{"winPct":17.3,"firstOutPct":15.3},"rift":{"winPct":16.1,"firstOutPct":23.2},"warband":{"winPct":24.8,"firstOutPct":13.7},"ice":{"winPct":13.2,"firstOutPct":17.2},"giants":{"winPct":34.9,"firstOutPct":12.8},"fire":{"winPct":27.2,"firstOutPct":10.1}}},"team":{"games":400,"armies":{"mage":{"winPct":58.2},"curse":{"winPct":48.2},"fire":{"winPct":58.5},"ice":{"winPct":42.4},"gnomes":{"winPct":68.0},"giants":{"winPct":57.7},"warband":{"winPct":62.6},"chrono":{"winPct":45.5},"arcane":{"winPct":18.0},"rift":{"winPct":41.8}}},"duel":{"games":400,"armies":{"rift":{"winPct":39.3},"chrono":{"winPct":27.0},"mage":{"winPct":51.2},"warband":{"winPct":80.2},"arcane":{"winPct":10.1},"giants":{"winPct":65.1},"ice":{"winPct":49.2},"curse":{"winPct":29.3},"fire":{"winPct":54.8},"gnomes":{"winPct":85.7}},"firstPct":55.5}}};const VERSION="v325 2026-12-23";
 /* Hexmarch tabletop view: a tilted, rotatable board with standing miniatures, drawn on the 2D canvas.
    World units: hex radius 1, x = √3(q + r/2), z = 1.5r, y up. */
 let VIEW='3d';try{VIEW=localStorage.getItem('hexmarch.view')||'3d'}catch(e){}
@@ -8720,7 +8722,7 @@ function draw3D(now){
       else{const dz=dangerHexes();groundRing(x,z,mv.run?0.15:0.24,'#0b0e14',1.5,mv.gate?'#12d69a':mv.pilot!=null?'#ff6ec7':mv.merge!=null?'#6a5cff':dz&&dz.has(k)?'#ff6b5b':mv.run?'#8fb4e8':'#ece8dd')}}
   }
   // bold gold border around the whole Heart so it never reads as ordinary ground
-  if(!(G.realm&&typeof fallPre==='function'&&fallPre()))/* v314: not across the standing city's wall in the opening film */{ctx.strokeStyle='#ffd766';ctx.lineWidth=Math.max(2,CAM.S*0.09);ctx.lineCap='round';
+  if(!(G.realm&&typeof fallPre==='function'&&fallPre())&&!window.INTRO_ON)/* v314: not across the standing city's wall in the opening film */{ctx.strokeStyle='#ffd766';ctx.lineWidth=Math.max(2,CAM.S*0.09);ctx.lineCap='round';
    for(const [q,r] of ringCells()){if(!isHeart(q,r))continue;const [x,z]=world(q,r);const p=hexTop(x,z,0.985,0);
      for(let i=0;i<6;i++){const nq=q+[1,0,-1,-1,0,1][i],nr=r+[0,1,1,0,-1,-1][i];if(isHeart(nq,nr))continue;ctx.beginPath();ctx.moveTo(p[i][0],p[i][1]);ctx.lineTo(p[(i+1)%6][0],p[(i+1)%6][1]);ctx.stroke()}}}
   {polyPath(hexTop(0,0,0.97,0));ctx.fillStyle='rgba(255,236,160,.55)';ctx.fill();polyPath(hexTop(0,0,0.88,0));ctx.strokeStyle='#fff3c4';ctx.lineWidth=Math.max(2,CAM.S*0.1);ctx.stroke();
@@ -10539,7 +10541,7 @@ function glFx(ev,t0){try{if(!GLFX.on||typeof glActive!=='function'||!glActive()|
     case 'ult':{if(ev.at)fxShock(ev.at,col,t0,9);fxFlash(col,t0);if(ev.at)fxColumn(ev.at,col,t0,1100);break}
     case 'crack':case 'fall':case 'wallfall':case 'collapse':if(ev.at)fxDust(ev.at,'#8a8070',t0,14);break;
     case 'dust':if(ev.at)fxDust(ev.at,'#c9b99a',t0,8);break;
-    case 'thefall':{fxShock([0,0],'#b06bff',t0,14);fxFlash('#b06bff',t0);fxDust([0,0],'#8a8070',t0+100,40);break}
+    case 'thefall':break;/* v325: the Fall's own scene is fallSkyFx and fallImpactFx (this shock used to play 1.6 s before the landing) */
     case 'relic':case 'spring':case 'flag':if(ev.at)fxColumn(ev.at,col,t0,600);break;
   }}catch(e){}}
 function glFxTick(now){if(!GLFX.live.length)return;for(let i=GLFX.live.length-1;i>=0;i--){const e=GLFX.live[i];const k=(now-e.t0)/e.dur;if(k<0){e.g.visible=false;continue}e.g.visible=true;if(k>=1){GLFX.live.splice(i,1);fxKill(e);if(e.done)e.done();continue}try{e.update(k,now)}catch(x){GLFX.live.splice(i,1);fxKill(e)}}if(typeof GL!=='undefined')GL.dirty=true}
@@ -11038,12 +11040,53 @@ FXA.toll=(ev,t0)=>{const cells=ev.cells||[],cast=cells.length<=1,a=fxP(ev.from,2
   fxRingHard(g,t0+60,560,rad,ROT_COL);fxRingHard(g,t0+200,620,rad,'#f0ffb0');fxHexes(cells,ev.from,t0+380,1300,18,ROT_COL);
   let i=0;for(const c of cells){if(i++%3)continue;const [x,z]=fxW(c[0],c[1]);fxSmoke(x,z,t0+420,1200,0.7,3,ROT_SMOKE[0])}return 1700};
 {const f0=glFx;glFx=function(ev,t0){try{GLFX.sk=(ev&&ev.k==='ab'&&typeof sndAb==='function')?sndAb(ev):null}catch(e){GLFX.sk=null}try{return f0(ev,t0)}finally{GLFX.sk=null}}}
+/* v325 THE FALL IN 3D (owner, 23 Dec 2026: "the explosion happens strangely"; "the Rift Beast should open a portal above the city, come out of
+   the portal and fall onto the city"). fallSkyFx(t0) is planned from the Fall's own clock (t0 = the moment the body leaves the portal): the sky
+   darkens, a rift opens over the city (a dark disc with a turning rim), the creature's own model drops out of it and speeds up to the ground.
+   fallImpactFx(ev) is called when the ruined land is on screen (after the flash that hides its building): the blast, a dust wave that rolls out
+   with the quake, marble and rift debris, two columns of smoke, the four Crown Stones thrown to where they lie, and each army's portal lighting up.
+   The flat-map view keeps its drawn version (vfx.js). */
+const FALL_BODY='models/camps_rift-beast.glb',FALL_FX={pre:1300,up:12.5,rad:6.2,body:8.6,dark:0.42};
+function fallSkyFx(t0,ev){try{if(!GLFX.on||typeof glActive!=='function'||!glActive()||!GL.scene)return;fxPool();const T=THREE,C=FALL_FX,D=4200*0.38,g=fxP([0,0],0.3),py=g[1]+C.up;
+    fxDark(t0-C.pre,C.pre+D+2300,C.dark);
+    const e={t0:t0-C.pre,dur:C.pre+D+450,g:new T.Group()},flat=m=>{m.rotation.x=-Math.PI/2;m.position.set(g[0],py,g[2]);e.g.add(m);return m};
+    const swm=fxMat({mask:4,erode:0.3,rx:2.4,ry:2.4,c0:'#f0d8ff',c1:'#8a3be0',c2:'#1a0626'}),sw=flat(fxMesh(new T.CircleGeometry(1,48),swm));sw.renderOrder=1;
+    const core=flat(fxMesh(new T.CircleGeometry(0.66,40),new T.MeshBasicMaterial({color:'#06020c',transparent:true,opacity:0.96,depthWrite:false,side:T.DoubleSide})));core.renderOrder=2;core.position.y=py+0.03;
+    const rm=new T.MeshBasicMaterial({color:'#e2b8ff',transparent:true,depthWrite:false,blending:T.AdditiveBlending,side:T.DoubleSide}),rim=flat(fxMesh(new T.RingGeometry(0.93,1.03,64),rm));rim.renderOrder=3;rim.position.y=py+0.06;
+    const rm2=rm.clone();rm2.color=fxCol('#ffffff');const rim2=flat(fxMesh(new T.RingGeometry(0.64,0.68,48),rm2));rim2.renderOrder=3;rim2.position.y=py+0.06;
+    const glow=fxSprite('dot','#8a3be0',1);glow.position.set(g[0],py-0.6,g[2]);e.g.add(glow);
+    e.update=(k,now)=>{const tt=k*e.dur,o=1-Math.pow(1-Math.min(1,tt/850),3),c=1-Math.min(1,Math.max(0,(tt-(C.pre+D*0.8))/(D*0.2+430))),s=Math.max(0.001,C.rad*o*c*(1+0.025*Math.sin(now/90)));
+      for(const m of [sw,core,rim,rim2])m.scale.set(s,s,1);sw.rotation.z=now/650;rim2.rotation.z=-now/420;swm.uniforms.uTime.value=now/1000;swm.uniforms.uErode.value=0.3;swm.uniforms.uAlpha.value=Math.min(1,o*c*1.3);
+      rm.opacity=0.85*c*(0.8+0.2*Math.sin(now/55));rm2.opacity=0.6*c;glow.scale.set(s*2.7,s*2.7,1);glow.material.opacity=0.42*o*c};fxAdd(e);
+    fxRingHard([g[0],py,g[2]],t0-C.pre+80,620,C.rad*1.35,'#e2b8ff');fxLit(g[0],py-2,g[2],'#a24aff',t0-C.pre+200,C.pre+D,3.2,46);
+    /* the body: the creature alone (the game's Beast model is the creature sprawled over the ruins, so it cannot be the one that falls) */
+    const b={t0,dur:D+200,g:new T.Group()},halo=fxSprite('dot','#a24aff',9),TR=[];halo.material.opacity=0;b.g.add(halo);for(let i=0;i<10;i++){const sp=fxSprite('dot',i%3?'#8a3be0':'#e6c8ff',5.5*(1-i/13));sp.material.opacity=0;b.g.add(sp);TR.push(sp)}
+    let body=null,bs=1,gone=false;const y0=py-1.2,y1=g[1]-0.2,yAt=k=>{k=Math.min(1,Math.max(0,k));return y0+(y1-y0)*k*k};
+    glModel(FALL_BODY).then(src=>{if(gone)return;const bb=src.userData.bb,o=src.clone();bs=C.body/bb.h;o.userData.bb=bb;o.traverse(m=>{if(m.isMesh){m.castShadow=false;m.frustumCulled=false;if(m.material&&m.material.clone){m.material=m.material.clone();if(m.material.emissive){m.material.emissive.set('#4a1c7a');m.material.emissiveIntensity=0.55}}}});/* its own materials: it must read against the darkened sky */o.visible=false;GL.scene.add(o);body=o}).catch(()=>{});
+    b.update=(k,now)=>{const kk=Math.min(1,k*(D+200)/D),y=yAt(kk),grow=0.3+0.7*Math.min(1,kk/0.28);halo.position.set(g[0],y+C.body*0.45,g[2]);halo.material.opacity=0.4;const hs=9*grow;halo.scale.set(hs,hs,1);
+      TR.forEach((sp,i)=>{const q=kk-(i+1)*0.035;sp.position.set(g[0],yAt(q)+C.body*0.8,g[2]);sp.material.opacity=q<0||kk>=1?0:0.6*(1-i/10)});
+      if(body){const s=bs*grow,bb=body.userData.bb;body.visible=true;body.scale.setScalar(s);body.rotation.y=0.9*(1-kk);body.position.set(g[0]-bb.cx*s,y-bb.y0*s,g[2]-bb.cz*s)}};
+    b.done=()=>{gone=true;if(body){GL.scene.remove(body);try{body.traverse(m=>{if(m.isMesh&&m.material&&m.material.dispose)m.material.dispose()})}catch(x){}body=null}};fxAdd(b)}catch(x){}}
+/* soft puffs on a ring that rolls outward (dust, smoke): the kit's noise shapes turn into blocks at this size, round sprites do not */
+function fallPuffs(g,t,dur,r0,r1,n,size,cols,alpha,rise){const e={t0:t,dur,g:new THREE.Group()},P=[];n=Math.max(10,Math.round(n*FXQ));
+  for(let i=0;i<n;i++){const sp=fxSprite('dot',cols[i%cols.length],size,false);sp.userData={a:i/n*6.283+Math.random()*0.3,j:0.82+Math.random()*0.36,s:0.7+Math.random()*0.7,h:0.3+Math.random()*0.7};sp.material.opacity=0;e.g.add(sp);P.push(sp)}
+  e.update=k=>{const q=1-Math.pow(1-k,2.2);for(const sp of P){const u=sp.userData,r=(r0+(r1-r0)*q)*u.j,x=g[0]+Math.cos(u.a)*r,z=g[2]+Math.sin(u.a)*r;sp.position.set(x,fxY(x,z)+0.4+size*0.16+(rise||0)*k*u.h,z);const s=size*u.s*(0.6+1.1*k);sp.scale.set(s,s,1);sp.material.opacity=alpha*(k<0.1?k/0.1:Math.pow(1-k,1.3))}};return fxAdd(e)}
+function fallRing(g,t,dur,rad,col,al){const T=THREE,e={t0:t,dur,g:new T.Group()},m=new T.MeshBasicMaterial({color:col,transparent:true,depthWrite:false,blending:T.AdditiveBlending,side:T.DoubleSide}),r=fxMesh(new T.RingGeometry(0.965,1,72),m);r.rotation.x=-Math.PI/2;r.position.set(g[0],g[1]+0.25,g[2]);e.g.add(r);e.update=k=>{const q=1+(rad-1)*(1-Math.pow(1-k,2.4));r.scale.set(q,q,1);m.opacity=al*(1-k)};return fxAdd(e)}
+function fallImpactFx(ev){try{if(!GLFX.on||typeof glActive!=='function'||!glActive()||!GL.scene)return;fxPool();const t=((typeof ACAM!=='undefined'&&ACAM.v)||performance.now())+40,g=fxP([0,0],0.4),m=[g[0],g[1]+3,g[2]],MARB=['#efe8d8','#c9c0ae','#8f8676'],DUSTC=['#cfc0a2','#a8987c','#8a7a62'],RSM=['#4a3066','#2e1c44','#1c1028'];
+    fxFlashHard(m,t,8,'#f0d0ff');fxLit(m[0],m[1],m[2],'#a24aff',t,2400,4,46);fxShake(t,1000);
+    {const e={t0:t,dur:1100,g:new THREE.Group()},sp=fxSprite('dot','#a24aff',6);sp.position.set(m[0],m[1],m[2]);e.g.add(sp);e.update=k=>{const s=6+20*(1-Math.pow(1-k,2));sp.scale.set(s,s,1);sp.material.opacity=0.6*(1-k)};fxAdd(e)}
+    fallRing(g,t,600,11,'#ffffff',0.9);fallRing(g,t+120,950,19,'#c79aff',0.7);/* two thin rings: at this size the kit's ring is a broad band */
+    fallPuffs(g,t+60,2500,3,35,84,5.2,DUSTC,0.46);fallPuffs(g,t+260,3000,2,21,48,6.4,DUSTC,0.38);/* the dust wall that rolls out with the quake */
+    fallPuffs(g,t,3800,0.6,7.5,34,6.5,DUSTC,0.6,6);fallPuffs(m,t+220,4600,0.3,4.2,18,6,RSM,0.6,10);/* the city's own cloud, and the rift's dark smoke in it */
+    fxChunks(g,t,40,1.4,MARB);fxChunks(m,t+60,16,1.1,RIFT_SCAR);
+    (ev&&ev.stones||[]).forEach((s,i)=>{const b=fxP(s,0.5),t1=t+130+i*90;fxBall(m,b,t1,1250,10,1.5,'#fff6d0','#ffd766');fxFlashHard(b,t1+1250,1.3,'#fff2c0');fxRingHard(b,t1+1250,650,2.8,'#ffd766')});
+    (ev&&ev.portals||[]).forEach((p,i)=>{if(!p.at)return;const b=fxP(p.at,0.3),t1=t+1500+i*170;fxGlow(b[0],b[1]+2.4,b[2],p.col,t1,1300,0.6,6.5);fxRingHard(b,t1+100,900,5,p.col);fxRingHard(b,t1+320,900,3.4,'#ffffff')})}catch(x){}}
 
 /* v116: the opening wait (ms) before the Beast falls, and a check for 'the Beast has not landed yet' */
 /* v257: the land is rebuilt at the moment the Beast lands, which holds the page for about half a second. A flash of light covers the board for
    that moment: it is a CSS animation, which the browser keeps playing while the page is busy, so the landing reads as an impact, not a freeze. */
-function fallFlash(f){let el=null;try{const bx=document.getElementById('boardbox'),rc=bx.getBoundingClientRect(),full=document.body.classList.contains('fwide');if(!document.getElementById('fallFlashCss')){const st=document.createElement('style');st.id='fallFlashCss';st.textContent='@keyframes fallflash{0%{opacity:0}9%{opacity:1}45%{opacity:.92}100%{opacity:0}}';document.head.appendChild(st)}
-    el=document.createElement('div');el.style.cssText='position:fixed;z-index:59;pointer-events:none;will-change:opacity;opacity:0;background:radial-gradient(circle at 50% 46%,#fffbe8 0%,#ffe9b0 34%,rgba(255,196,110,.85) 62%,rgba(120,60,30,.55) 100%);animation:fallflash 1500ms ease-out forwards;'+(full?'left:0;top:0;width:100vw;height:100dvh':'left:'+rc.left+'px;top:'+rc.top+'px;width:'+rc.width+'px;height:'+rc.height+'px;border-radius:14px');document.body.appendChild(el);setTimeout(()=>{try{el.remove()}catch(e){}},1700)}catch(e){}
+function fallFlash(f){let el=null;try{const bx=document.getElementById('boardbox'),rc=bx.getBoundingClientRect(),full=document.body.classList.contains('fwide');if(!document.getElementById('fallFlashCss')){const st=document.createElement('style');st.id='fallFlashCss';st.textContent='@keyframes fallflash{0%{opacity:0}9%{opacity:1}50%{opacity:.9}100%{opacity:0}}';document.head.appendChild(st)}
+    el=document.createElement('div');el.style.cssText='position:fixed;z-index:59;pointer-events:none;will-change:opacity;opacity:0;background:radial-gradient(circle at 50% 46%,#ffffff 0%,#f6ecff 30%,rgba(196,150,255,.88) 60%,rgba(54,20,104,.6) 100%);animation:fallflash 1200ms ease-out forwards;'+(full?'left:0;top:0;width:100vw;height:100dvh':'left:'+rc.left+'px;top:'+rc.top+'px;width:'+rc.width+'px;height:'+rc.height+'px;border-radius:14px');document.body.appendChild(el);setTimeout(()=>{try{el.remove()}catch(e){}},1400)}catch(e){}
   if(!el){f();return}setTimeout(f,130)/* the flash is at full light before the page stops */}
 let FALL_WAIT=5000;/* v223: the prologue lengthens it (introPlan) */const fallPre=()=>!!(window.FALL_LAND&&Date.now()<window.FALL_LAND);
 /* Hexmarch visual effects. The engine records events in G.fxLog; this plays any it hasn't shown yet,
@@ -11093,6 +11136,9 @@ function playSound(k){if(!SND.on||!SND.ok)return;const n=performance.now();if(SN
   else if(k==='beastmark'){tone(65.4,0,1.0,'sine',0.16,98);tone(196,0.3,0.7,'triangle',0.05,207.7);noise(0.2,0.5,0.05,500)}// the Beast gathers: a low note that climbs
   else if(k==='crown'){[392,523.3,659.3,784,1046.5].forEach((f,i)=>tone(f,i*0.11,0.7,'triangle',0.1));tone(98,0,1.1,'sawtooth',0.08,98);noise(0.5,0.4,0.06,3000)}// a King is crowned
   else if(k==='point'){tone(1318.5,0,0.3,'sine',0.09);tone(1975.5,0.09,0.5,'sine',0.07)}// a point scored
+  else if(k==='fallsky'){const c=sndCtx();if(c){/* v325: the sky opens (a low swell), then something comes down through it (a falling whistle that grows) */const t=c.currentTime,V=SND.vol,mk=(ty,f0,f1,a,b,v0,v1)=>{const o=c.createOscillator(),g=c.createGain();o.type=ty;o.frequency.setValueAtTime(f0,t+a);o.frequency.exponentialRampToValueAtTime(f1,t+b);g.gain.setValueAtTime(0.0001,t+a);g.gain.exponentialRampToValueAtTime(Math.max(0.0002,v0*V),t+a+(b-a)*0.5);g.gain.exponentialRampToValueAtTime(Math.max(0.0002,v1*V),t+b-0.06);g.gain.linearRampToValueAtTime(0.0001,t+b);o.connect(g).connect(c.destination);o.start(t+a);o.stop(t+b+0.05)};
+      mk('sine',49,73.4,0,1.35,0.07,0.1);mk('triangle',98,146.8,0.2,1.35,0.02,0.035);mk('sine',720,66,1.3,2.95,0.03,0.085);mk('triangle',1080,99,1.35,2.95,0.008,0.03)}}
+  else if(k==='fallhit'){tone(61,0,2.1,'sine',0.19,27);tone(92,0,0.8,'triangle',0.05,38);noise(0,0.45,0.08,1100);noise(0.04,2.6,0.16,170);noise(0.55,2.4,0.06,420)}// the Beast lands: one deep blow, then rubble
   else if(k==='call'){tone(220,0,0.3,'triangle',0.13,330);tone(330,0.18,0.35,'triangle',0.1)}// a unit answers the call
 }
 /* which voice an ability has: the caster's army (a Priest in shadow sounds dark) */
@@ -11144,7 +11190,7 @@ function pumpVFX(now){
   if(!G.fxLog)return;
   for(const ev of G.fxLog)if(ev.id>fxSeen){fxSeen=ev.id;if(ev.k==='thefall'){FALL_WAIT=5000;try{if(typeof introPlan==='function')FALL_WAIT=introPlan()}catch(x){}}const dl=(ev.k==='thefall'?FALL_WAIT:0)+(typeof fxDelay==='function'?fxDelay(ev,now):0);/* v216: what follows a staged ability (hits, deaths, souls) waits for its impact */ANIMS.push({ev,t0:now+dl});if(typeof glFx==='function')glFx(ev,now+dl);/* v141: the 3D counterpart */motionCue(ev,now+(window.ACAM_LAG||0));/* v117: figure motions run on the real clock, effects on the action camera's clock */
     if(ev.k==='death'&&(ev.leader||ev.big))shakeUntil=now+320;
-    if(ev.k==='thefall'&&typeof fitBoard==='function'){window.FALL_HOLD=Date.now()+FALL_WAIT+4400;window.FALL_LAND=Date.now()+FALL_WAIT+4200*0.38;{const rd=()=>{try{if(typeof GL!=='undefined'&&GL)GL.sig='';if(typeof refresh==='function')refresh()}catch(x){}};setTimeout(rd,30);const rd2=()=>{if(fallPre()){setTimeout(rd2,Math.min(400,Math.max(30,window.FALL_LAND-Date.now()+40)));return}fallFlash(rd)};setTimeout(rd2,FALL_WAIT+4200*0.38+40)}try{if(typeof glModel==='function'&&typeof MODELS!=='undefined'&&MODELS['Rift Beast']){const f=MODELS['Rift Beast'].file;glModel(typeof f==='function'?f():f).catch(()=>{})}}catch(x){}try{fitBoard()}catch(x){}setTimeout(()=>{try{fitBoard()}catch(x){}},150);setTimeout(()=>{try{if(G&&typeof frameArmy==='function'){const me=isHumanTurn()?G.cur:(G.players.find(p=>p.ctrl==='human')||{}).id;if(me!=null)frameArmy(me)}}catch(x){}},FALL_WAIT+4500)}// v100: the whole board for the Fall, then back to your army
+    if(ev.k==='thefall'&&typeof fitBoard==='function'){const preBuilt=fallPre();window.FALL_SKIP=0;window.FALL_HOLD=Date.now()+FALL_WAIT+4400;window.FALL_LAND=Date.now()+FALL_WAIT+4200*0.38;{const rd=()=>{try{if(typeof GL!=='undefined'&&GL)GL.sig='';if(typeof refresh==='function')refresh()}catch(x){}};if(!preBuilt)setTimeout(rd,30);/* v325: the curtain already had the standing city built */const rd2=()=>{if(fallPre()){setTimeout(rd2,Math.min(400,Math.max(30,window.FALL_LAND-Date.now()+40)));return}if(window.FALL_SKIP)return;/* v325: skipped: the land is already rebuilt */fallFlash(()=>{rd();try{requestAnimationFrame(()=>requestAnimationFrame(()=>{try{if(typeof fallImpactFx==='function'&&!window.FALL_SKIP)fallImpactFx(ev)}catch(x){}}))}catch(x){}})};setTimeout(rd2,FALL_WAIT+4200*0.38+40)}try{if(typeof glModel==='function'&&typeof FALL_BODY!=='undefined')glModel(FALL_BODY).catch(()=>{})}catch(x){}try{if(typeof glModel==='function'&&typeof MODELS!=='undefined'&&MODELS['Rift Beast']){const f=MODELS['Rift Beast'].file;glModel(typeof f==='function'?f():f).catch(()=>{})}}catch(x){}try{fitBoard()}catch(x){}setTimeout(()=>{try{fitBoard()}catch(x){}},150);setTimeout(()=>{try{if(G&&typeof frameArmy==='function'){const me=isHumanTurn()?G.cur:(G.players.find(p=>p.ctrl==='human')||{}).id;if(me!=null)frameArmy(me)}}catch(x){}},FALL_WAIT+4500)}// v100: the whole board for the Fall, then back to your army
     if(ev.k==='ult')playSound(ev.team?'team':'ult');if(ev.k==='relic')relicArrived(ev);if(ev.k==='well'){playSound('cast');if(ev.msg)toast(ev.msg,3200)}if(ev.k==='reveal')playSound('reveal');if(ev.k==='death')playSound(ev.leader?'leader':'death');
     if(ev.k==='slash'||ev.k==='bolt'||ev.k==='lob'||ev.k==='chain'||ev.k==='bsweep')playSound('hit');if(ev.k==='bsweep'||ev.k==='bspit')playSound('rift');if(ev.k==='broar')playSound('roar');if(ev.k==='btell')playSound('beastmark');if(ev.k==='rise')playSound('call');if(ev.k==='crack')playSound('crack');if(ev.k==='ab'&&ev.shape!=='gainap')playSound(sndAb(ev));
     if(ev.k==='ab'&&ev.ab==='coil')ev.col=FAC.gnomes.color;
@@ -11303,25 +11349,26 @@ function drawVFX(now){if(typeof glFxTick==='function'){try{glFxTick(now);glAmbie
           ctx.fillStyle='#ffffff';ctx.fill();ctx.strokeStyle=wc;ctx.lineWidth=2;ctx.stroke();ctx.restore()}
         break}
       // Act 1 (v23): the wall falls (dust over the grey ring), the Wellspring rises or is claimed, a flag changes hands, the Rift Beast appears and dies.
-      case 'thefall':{if(el<0&&window.INTRO_ON){dur=1;break}if(el<0){/* v116 (owner): the city stands for a few seconds before the Beast falls */const k=Math.min(1,(el+FALL_WAIT)/900,-el/600);ctx.save();ctx.globalAlpha=Math.max(0,k);ctx.font=`900 ${Math.max(20,Math.min(SW()/14,46))}px Oxanium, sans-serif`;ctx.textAlign='center';ctx.textBaseline='middle';ctx.lineWidth=6;ctx.strokeStyle='#0b0e14';ctx.strokeText('The Crown City',SX(),SY(0.16));ctx.fillStyle='#ffe3a3';ctx.fillText('The Crown City',SX(),SY(0.16));ctx.restore();dur=1;break}// v100 the opening scene: the Rift Beast drops out of a crack in the sky onto the city, the shockwave rolls out, then each army's portal tears open and the four stones glint on the roads
-        dur=4200;const t=el/dur;const [cx,cy]=vPos(0,0,0.4);ctx.save();
+      case 'thefall':{if(window.INTRO_LOAD){dur=1e9;break}/* v325: nothing of the Fall runs behind the loading curtain */if(window.FALL_SKIP){ev.sky=ev.sk2=ev.snd=ev.hit=1}if(el>=-1350&&!ev.sky){ev.sky=1;/* v325: a portal opens over the city a moment before the Beast comes through it */try{playSound('fallsky');if(typeof fallSkyFx==='function')fallSkyFx(a.t0,ev)}catch(e){}}if(el<0&&window.INTRO_ON){dur=1;break}if(el<0){/* v116 (owner): the city stands for a few seconds before the Beast falls */const k=Math.min(1,(el+FALL_WAIT)/900,-el/600);ctx.save();ctx.globalAlpha=Math.max(0,k);ctx.font=`900 ${Math.max(20,Math.min(SW()/14,46))}px Oxanium, sans-serif`;ctx.textAlign='center';ctx.textBaseline='middle';ctx.lineWidth=6;ctx.strokeStyle='#0b0e14';ctx.strokeText('The Crown City',SX(),SY(0.16));ctx.fillStyle='#ffe3a3';ctx.fillText('The Crown City',SX(),SY(0.16));ctx.restore();dur=1;break}// v100 the opening scene: the Rift Beast drops out of a crack in the sky onto the city, the shockwave rolls out, then each army's portal tears open and the four stones glint on the roads
+        dur=4200;const t=el/dur;const [cx,cy]=vPos(0,0,0.4);const g3=VIEW==='3d'&&!!window.GLON_NOW&&typeof GLFX!=='undefined'&&GLFX.on,cine=!!window.INTRO_ON;ctx.save();
         if(!ev.qk){ev.qk=1;window.QUAKE={t0:Date.now()+dur*0.38,dur:2300}}/* v104: the field stays green until the Beast lands, then the quake wave turns it to wasteland */
-        if(t>0.38&&!ev.snd){ev.snd=1;try{playSound('ult');setTimeout(()=>playSound('death'),350);setTimeout(()=>playSound('hit'),700)}catch(e){}}
-        if(t>0.38&&t<0.97&&window.QUAKE){/* dust rolls out with the quake front: puffs on the ring the wave has reached */
+        if(t>0.38&&!ev.snd){ev.snd=1;try{playSound('fallhit')}catch(e){}}/* v325: one deep blow and its rubble (it was the Ultimate's fanfare) */
+        if(!g3&&t>0.38&&t<0.97&&window.QUAKE){/* dust rolls out with the quake front: puffs on the ring the wave has reached */
           const fr=Math.min(1,(Date.now()-window.QUAKE.t0)/window.QUAKE.dur),R=Math.round(G.heartR+1+fr*(G.Rv||24));if(!ev.rings)ev.rings={};
           const ringAt=d=>ev.rings[d]||(ev.rings[d]=allCells().filter(([q,r])=>hd(q,r,0,0)===d&&((q*7+r*13+d)%3+3)%3===0));
           for(const dd of [R-1,R,R+1])for(const [q,r] of ringAt(dd)){const [x,y]=vPos(q,r,0.2),w=Math.sin(q*3.1+r*1.7+now/300);ctx.globalAlpha=0.32*(1-fr*0.6)*(dd===R?1:0.6);ctx.fillStyle=(q+r)%2?'#a08a6a':'#8a7a66';ctx.beginPath();ctx.ellipse(x+w*SZ*0.3,y-SZ*0.2,SZ*(0.9+0.3*w),SZ*0.55,0,0,7);ctx.fill()}
           if(now>(ev.shk||0)){ev.shk=now+500;shakeUntil=now+420}ctx.globalAlpha=1}
-        if(t<0.38){const k=t/0.38,y=cy-CH*0.75*(1-k*k);ctx.globalAlpha=0.9;ctx.strokeStyle='#d6b3ff';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(cx-40,cy-CH*0.75);ctx.lineTo(cx+12,cy-CH*0.75+30);ctx.lineTo(cx-10,cy-CH*0.75+55);ctx.lineTo(cx+30,cy-CH*0.75+90);ctx.stroke();
+        if(g3){if(t>=0.38&&!ev.hit){ev.hit=1;shakeUntil=now+900}}
+        else if(t<0.38){const k=t/0.38,y=cy-CH*0.75*(1-k*k);ctx.globalAlpha=0.9;ctx.strokeStyle='#d6b3ff';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(cx-40,cy-CH*0.75);ctx.lineTo(cx+12,cy-CH*0.75+30);ctx.lineTo(cx-10,cy-CH*0.75+55);ctx.lineTo(cx+30,cy-CH*0.75+90);ctx.stroke();
           const r=SZ*(1.2+k*2.4);const g=ctx.createRadialGradient(cx,y,r*0.1,cx,y,r);g.addColorStop(0,'#f2e2ff');g.addColorStop(0.35,'#9b5cff');g.addColorStop(1,'rgba(60,10,110,0)');ctx.fillStyle=g;ctx.beginPath();ctx.arc(cx,y,r,0,7);ctx.fill();
           for(let i=0;i<10;i++){ctx.globalAlpha=0.5;ctx.fillStyle='#b06bff';ctx.beginPath();ctx.arc(cx+Math.sin(i*2.3+k*9)*r*0.9,y-r*(0.4+i*0.18),SZ*0.12,0,7);ctx.fill()}}
         else{if(!ev.hit){ev.hit=1;shakeUntil=now+900}const k=Math.min(1,(t-0.38)/0.3);ctx.globalAlpha=Math.max(0,1-k);ctx.fillStyle='#ffffff';if(k<0.25){ctx.globalAlpha=0.55*(1-k*4);ctx.fillRect(0,0,CW,CH)}
           for(let w=0;w<3;w++){const kk=Math.max(0,k-w*0.12);ctx.globalAlpha=Math.max(0,0.8*(1-kk));ctx.strokeStyle=w?'#b06bff':'#f2e2ff';ctx.lineWidth=6-w*1.5;ctx.beginPath();ctx.ellipse(cx,cy,SZ*(1+kk*14),SZ*(0.55+kk*8),0,0,7);ctx.stroke()}}
-        if(t>0.6){const k=Math.min(1,(t-0.6)/0.4);for(const p of ev.portals||[]){if(!p.at)continue;const [x,y]=vPos(p.at[0],p.at[1],0.3);ctx.globalAlpha=Math.max(0,Math.min(1,k*2)*(1-Math.max(0,k-0.7)/0.3));
+        if(t>0.6&&!g3){const k=Math.min(1,(t-0.6)/0.4);for(const p of ev.portals||[]){if(!p.at)continue;const [x,y]=vPos(p.at[0],p.at[1],0.3);ctx.globalAlpha=Math.max(0,Math.min(1,k*2)*(1-Math.max(0,k-0.7)/0.3));
             const rr=SZ*(0.6+k*1.6);const g=ctx.createRadialGradient(x,y,rr*0.15,x,y,rr);g.addColorStop(0,'#ffffff');g.addColorStop(0.4,p.col);g.addColorStop(1,'rgba(0,0,0,0)');ctx.fillStyle=g;ctx.beginPath();ctx.ellipse(x,y,rr*0.75,rr*1.25,0,0,7);ctx.fill();
             ctx.strokeStyle=p.col;ctx.lineWidth=3;ctx.beginPath();ctx.ellipse(x,y,rr*0.6,rr*1.05,0,0,7);ctx.stroke()}
           for(const s of ev.stones||[]){const [x,y]=vPos(s[0],s[1],0.5);ctx.globalAlpha=Math.max(0,Math.sin(k*Math.PI));ctx.fillStyle='#ffd766';ctx.beginPath();ctx.arc(x,y,SZ*(0.3+0.4*k),0,7);ctx.fill()}}
-        if(t>0.15&&t<0.95){ctx.globalAlpha=Math.min(1,(t-0.15)*4,(0.95-t)*6);ctx.font=`900 ${Math.max(22,Math.min(SW()/12,54))}px Oxanium, sans-serif`;ctx.textAlign='center';ctx.textBaseline='middle';ctx.lineWidth=6;ctx.strokeStyle='#0b0e14';const tx=t<0.6?'The Rift Beast falls':'The portals open';ctx.strokeText(tx,SX(),SY(0.16));ctx.fillStyle=t<0.6?'#d6b3ff':'#ffd766';ctx.fillText(tx,SX(),SY(0.16))}
+        if(t>0.15&&t<0.95&&!cine){ctx.globalAlpha=Math.min(1,(t-0.15)*4,(0.95-t)*6);ctx.font=`900 ${Math.max(22,Math.min(SW()/12,54))}px Oxanium, sans-serif`;ctx.textAlign='center';ctx.textBaseline='middle';ctx.lineWidth=6;ctx.strokeStyle='#0b0e14';const tx=t<0.6?'The Rift Beast falls':'The portals open';ctx.strokeText(tx,SX(),SY(0.16));ctx.fillStyle=t<0.6?'#d6b3ff':'#ffd766';ctx.fillText(tx,SX(),SY(0.16))}
         ctx.restore();break}
       case 'rise':{// v100: a summoned giant (Archdemon, Elemental Lord) bursts up: a pillar of its colour and a ground ring, with the camera on it
         dur=1800;const t=el/dur;const [x,y]=vPos(ev.at[0],ev.at[1],0.2);if(el<30)shakeUntil=now+500;ctx.save();ctx.globalAlpha=Math.max(0,1-t);
@@ -14436,7 +14483,7 @@ function fallDraw(now){if(!G||!G.realm||!G.falls||!G.falls.length||G.phase)retur
   if(s.dust>0)add('dust','🌫','Dust',null,'#c9b48a',0,'choked by dust: it deals 1 less on its next turn')}}catch(e){}return o}}
 
 /* v240: the Rift Beast's marked ground, drawn until it lands */
-function beastTellDraw(now){if(!G||!G.realm||!G.beastPlan||!G.beastPlan.length||G.phase)return;ctx.save();const pulse=0.55+0.4*Math.sin((now||Date.now())/240);
+function beastTellDraw(now){if(!G||!G.realm||!G.beastPlan||!G.beastPlan.length||G.phase||window.INTRO_ON)return;ctx.save();const pulse=0.55+0.4*Math.sin((now||Date.now())/240);
   for(const P of G.beastPlan){const cs=P.cells.map(k=>k.split(',').map(Number));for(const [a,b] of cs){const core=(P.k==='spit'&&!P.flat&&a===P.c[0]&&b===P.c[1])||(!!P.core&&P.core.includes(a+','+b));if(VIEW==='3d')polyPath(hexTop(...world(a,b),0.92,0.04));else hexPath(...px(a,b),SZ*0.92);
       ctx.fillStyle=hexA(core?'#ff4ad0':'#b06bff',(core?0.3:0.2)*pulse+0.1);ctx.fill();ctx.lineWidth=core?3:2;ctx.setLineDash(core?[]:[7,4]);ctx.strokeStyle=hexA(core?'#ffd0f4':'#e3c8ff',0.55+0.4*pulse);ctx.stroke();ctx.setLineDash([])}
     for(const LB of (P.zc||[null])){try{const lab=LB?LB:P.k==='spit'?P.c:cs.slice().sort((x,y)=>hd(x[0],x[1],0,0)-hd(y[0],y[1],0,0)||y[1]-x[1])[Math.floor(cs.length/2)];const [x,y]=vPos(lab[0],lab[1],0);const fs=Math.max(11,(VIEW==='3d'?CAM.S:SZ)*0.4);
@@ -14983,55 +15030,122 @@ function esc0(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,
    only then the opening choice. Cuts go through black so the camera never jumps on screen. A Skip button ends it at once. After INTRO.full games on a
    device the short opening (as before) plays. Nothing here touches the rules: it only holds the bots and the opening window a little longer. */
 const INTRO={full:3,pre:12500,post:5800,el:null,timers:[],on:false};
+/* v325 THE FIRST MINUTE (owner, 23 Dec 2026: "when I press Play it shows the wrong graphics at first, the world does not load whole at once, the
+   explosion happens strangely, the sound has a loud noise at the start; the first picture matters; maybe the camera from a high zoom zooms into
+   your team at the base"). What was measured on the live page: the board appeared while 22 models were still arriving (7 seconds of pieces popping
+   in and half-second stalls), the Beast fell in the middle of that, the 3D shock ring played 1.6 s BEFORE the landing, the loudest sound of the game
+   (the announcement's) played at second 2, and the view jumped from the whole board to the base. Now: a curtain goes up the moment Play is pressed
+   and stays until nothing is loading; every game then opens with a short scene (OPEN: the standing city from above, the Fall, the camera gliding
+   down to your base) and the first OPEN-less games keep the longer film (INTRO). All sounds are held back during it except the Fall's own. */
+const OPEN={city:2700,land:4200*0.38,settle:2700,glide:2500,mute:false,up:0,wd:0,raf:0};
 function introSeen(){try{return +(localStorage.getItem('hexmarch.introN')||0)}catch(e){return 0}}
-function introPlan(){INTRO.on=false;window.INTRO_ON=false;introClear();if(!G||!G.realm||G.tutorial)return 5000;const me=G.players.find(p=>p.ctrl==='human');if(!me)return 5000;let force=false;try{force=localStorage.getItem('hexmarch.intro')==='always'}catch(e){}
-  if(!force&&(introSeen()>=INTRO.full||navigator.webdriver))return 5000;/* automated tests keep the short opening */setTimeout(()=>{try{introRun(me)}catch(e){introEnd()}},0);return INTRO.pre}
+function openForced(){try{return localStorage.getItem('hexmarch.open')==='1'}catch(e){return false}}/* lets a scripted browser see the opening */
+function introPlan(){INTRO.on=false;window.INTRO_ON=false;for(const t of INTRO.timers)clearTimeout(t);INTRO.timers=[];const none=()=>{openDrop();return 5000};
+  if(!G||!G.realm||G.tutorial)return none();const me=G.players.find(p=>p.ctrl==='human');if(!me)return none();let force=false;try{force=localStorage.getItem('hexmarch.intro')==='always'}catch(e){}
+  if(!force&&navigator.webdriver&&!openForced())return none();/* automated tests keep the plain opening */
+  const film=force||introSeen()<INTRO.full;setTimeout(()=>{try{film?introRun(me):openRun(me)}catch(e){introEnd()}},0);return film?INTRO.pre:OPEN.city}
 function introClear(){for(const t of INTRO.timers)clearTimeout(t);INTRO.timers=[];if(INTRO.el){INTRO.el.remove();INTRO.el=null}}
 function introAt(ms,f){INTRO.timers.push(setTimeout(()=>{if(INTRO.on){try{f()}catch(e){}}},ms))}
 function introCap(big,small){const c=INTRO.el&&INTRO.el.querySelector('.icap');if(!c)return;c.style.opacity=0;setTimeout(()=>{if(!INTRO.el)return;c.innerHTML=big?('<div class="ibig">'+big+'</div>'+(small?'<div class="ismall">'+small+'</div>':'')):'';c.style.opacity=big?1:0},big?260:0)}
-function introCut(f){const b=INTRO.el&&INTRO.el.querySelector('.iblack');if(!b){f();return}b.style.opacity=1;setTimeout(()=>{try{f()}catch(e){}setTimeout(()=>{try{f()}catch(e){}},140);setTimeout(()=>{if(INTRO.el)b.style.opacity=0},330)},300)}
-function introLook(q,r,z){const s=screenOf(q,r);centreOn(s[0],s[1],z)}
-function introRun(me){INTRO.on=true;window.INTRO_ON=true;const box=document.getElementById('boardbox'),rc=box.getBoundingClientRect(),F=FAC[me.fac],wide=typeof WIDE==='function'&&WIDE();
-  window.FALL_HOLD=(window.FALL_HOLD||Date.now())+INTRO.post;const el=document.createElement('div');el.id='intro';INTRO.el=el;
-  const full=document.body.classList.contains('fwide');document.body.classList.add('cine');INTRO.az0=CAM.azT;
-  el.style.cssText=(full?'position:fixed;z-index:60;left:0;top:0;width:100vw;height:100dvh;border-radius:0;':'position:fixed;z-index:60;left:'+rc.left+'px;top:'+rc.top+'px;width:'+rc.width+'px;height:'+rc.height+'px;border-radius:14px;')+'pointer-events:none;overflow:hidden;font-family:Oxanium,system-ui,sans-serif';
-  el.innerHTML='<div class="iblack" style="position:absolute;inset:0;background:#05070b;opacity:1;transition:opacity .3s"></div>'
-    +'<div style="position:absolute;left:0;right:0;top:0;height:16%;background:linear-gradient(#05070b 42%,rgba(5,7,11,0))"></div><div style="position:absolute;left:0;right:0;bottom:0;height:34%;background:linear-gradient(rgba(5,7,11,0),rgba(5,7,11,.94) 62%,#05070b)"></div><div style="position:absolute;inset:0;box-shadow:inset 0 0 180px 40px rgba(3,4,7,.6)"></div>'
-    +'<div class="ititle" style="position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;transition:opacity .9s;text-align:center;padding:0 16px"><div style="font-weight:900;letter-spacing:.14em;font-size:clamp(34px,7vw,86px);color:#e8ecf4">HEX<span style="color:#e8b84a">MARCH</span></div><div style="margin-top:10px;color:#aab3c5;font-size:clamp(13px,1.6vw,20px);letter-spacing:.08em">a kingdom, a crown, and what fell on them</div></div>'
+function introCut(f){const b=INTRO.el&&INTRO.el.querySelector('.iblack');if(!b){f();return}{const g=b.querySelector('.ibg');if(g)g.style.display='none'}/* a cut goes through plain black */b.style.opacity=1;setTimeout(()=>{try{f()}catch(e){}setTimeout(()=>{try{f()}catch(e){}},140);setTimeout(()=>{if(INTRO.el)b.style.opacity=0},330)},300)}
+function introLook(q,r,z,dy){const s=screenOf(q,r);centreOn(s[0],s[1],z);if(dy){const b=document.getElementById('boardbox');b.scrollTop-=b.clientHeight*dy}/* dy: the place sits that share of the screen below the middle (room for the sky above the city) */}
+/* the film's own layer: the title card (also the curtain while the game loads), the dark bands, the caption line and the Skip button */
+function introEl(){if(INTRO.el)return INTRO.el;const el=document.createElement('div');el.id='intro';INTRO.el=el;
+  el.style.cssText='position:fixed;z-index:60;left:0;top:0;width:100vw;height:100dvh;border-radius:0;pointer-events:auto;overflow:hidden;font-family:Oxanium,system-ui,sans-serif';
+  el.innerHTML='<div class="iblack" style="position:absolute;inset:0;background:#05070b;opacity:1;transition:opacity .3s"><div class="ibg"></div></div>'
+    +'<div class="ibars" style="position:absolute;inset:0;transition:opacity 1.3s"><div style="position:absolute;left:0;right:0;top:0;height:16%;background:linear-gradient(#05070b 42%,rgba(5,7,11,0))"></div><div style="position:absolute;left:0;right:0;bottom:0;height:34%;background:linear-gradient(rgba(5,7,11,0),rgba(5,7,11,.94) 62%,#05070b)"></div><div style="position:absolute;inset:0;box-shadow:inset 0 0 180px 40px rgba(3,4,7,.6)"></div></div>'
+    +'<div class="ititle" style="position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;transition:opacity .9s;text-align:center;padding:0 16px"><div style="font-weight:900;letter-spacing:.14em;font-size:clamp(34px,7vw,86px);color:#e8ecf4">HEX<span style="color:#e8b84a">MARCH</span></div><div style="margin-top:10px;color:#aab3c5;font-size:clamp(13px,1.6vw,20px);letter-spacing:.08em">a kingdom, a crown, and what fell on them</div><div class="iload"><i></i></div></div>'
     +'<div class="icap" style="position:absolute;left:0;right:0;bottom:7%;text-align:center;padding:0 18px;transition:opacity .26s;opacity:0"></div>'
     +'<button class="iskip" style="position:absolute;right:12px;top:12px;pointer-events:auto;background:rgba(20,26,38,.85);color:#e8ecf4;border:1px solid #3a465c;border-radius:10px;padding:8px 14px;font:700 14px Oxanium,system-ui,sans-serif;cursor:pointer">Skip ▸</button>'
-    +'<style>#intro .ibig{font-weight:800;color:#ffe3a3;font-size:clamp(18px,2.7vw,36px);text-shadow:0 2px 14px #000,0 0 3px #000}#intro .ismall{margin-top:6px;color:#e8ecf4;font-size:clamp(13px,1.5vw,19px);text-shadow:0 2px 10px #000,0 0 3px #000}</style>';
-  document.body.appendChild(el);el.querySelector('.iskip').onclick=()=>introSkip();INTRO.key=e=>{if(e.key==='Escape')introSkip()};document.addEventListener('keydown',INTRO.key);
-  const P=INTRO.pre,T=el.querySelector('.ititle'),B=el.querySelector('.iblack');
-  /* v257 (owner: "the first frames of the video freeze and then you just see the fall"): the film's clock starts only when the scene is ready.
-     Behind the title card the land is built, the models arrive and the graphics chip prepares its programs; the card stays until nothing is
-     loading and eight frames in a row came quickly (12 s at most). The Beast's fall, which was planned on the old clock, is moved by the time waited. */
-  const w0=performance.now();let good=0,lt=w0;try{introLook(0,0,wide?2.5:2.1)}catch(e){}
+    +'<style>#intro .ibig{font-weight:800;color:#ffe3a3;font-size:clamp(18px,2.7vw,36px);text-shadow:0 2px 14px #000,0 0 3px #000}#intro .ismall{margin-top:6px;color:#e8ecf4;font-size:clamp(13px,1.5vw,19px);text-shadow:0 2px 10px #000,0 0 3px #000}'
+    +'#intro .ibg{position:absolute;inset:0;background:url(models/ui/title.jpg) center/cover no-repeat;opacity:.3}#intro .iload{position:relative;margin-top:26px;width:min(220px,44vw);height:2px;background:rgba(232,184,74,.16);overflow:hidden;border-radius:2px;opacity:0;transition:opacity .4s}#intro.load .iload{opacity:1}'
+    +'#intro .iload i{position:absolute;left:0;top:0;bottom:0;width:40%;background:linear-gradient(90deg,rgba(232,184,74,0),#e8b84a,rgba(232,184,74,0));animation:iload 1.25s linear infinite;will-change:transform}@keyframes iload{from{transform:translateX(-110%)}to{transform:translateX(280%)}}#intro.load .iskip{display:none}#intro.short .ibars>div:nth-child(1){height:11%!important}#intro.short .ibars>div:nth-child(2){height:24%!important}</style>';
+  document.body.appendChild(el);el.querySelector('.iskip').onclick=()=>introSkip();if(!INTRO.key){INTRO.key=e=>{if(e.key==='Escape')introSkip()};document.addEventListener('keydown',INTRO.key)}return el}
+/* in the game screen the film fills the window; elsewhere (a phone, the old page layout) it lies over the board's box */
+function introFit(el){try{if(document.body.classList.contains('fwide')){el.style.left='0';el.style.top='0';el.style.width='100vw';el.style.height='100dvh';el.style.borderRadius='0';return}
+    const rc=document.getElementById('boardbox').getBoundingClientRect();if(rc.width<40)return;el.style.left=rc.left+'px';el.style.top=rc.top+'px';el.style.width=rc.width+'px';el.style.height=rc.height+'px';el.style.borderRadius='14px'}catch(e){}}
+/* v257 (owner: "the first frames of the video freeze and then you just see the fall"): the film's clock starts only when the scene is ready.
+   Behind the title card the land is built, the models arrive and the graphics chip prepares its programs; the card stays until nothing is
+   loading and eight frames in a row came quickly (12 s at most). Everything that was planned on the old clock is moved by the time waited. */
+function introWait(el,go){const w0=performance.now();let good=0,lt=w0;
   const ready=()=>{try{if(typeof GL==='undefined'||!GL||GL.ok===false||typeof glActive!=='function'||!glActive())return true;return !!GL.sig&&!GL.modelDue&&!(typeof GLM_WAIT!=='undefined'&&GLM_WAIT>0)}catch(e){return true}};
-  const wait=()=>{if(!INTRO.on||INTRO.el!==el)return;const n=performance.now(),d=n-lt;lt=n;good=(ready()&&d<120)?good+1:0;if((good>=8&&n-w0>500)||n-w0>12000){const X=Math.round(n-w0);try{const v=(typeof ACAM!=='undefined'&&ACAM.v)||performance.now();for(const a of ANIMS)if(a.ev.k==='thefall'||a.t0>v)a.t0+=X}catch(e){}if(window.FALL_HOLD)window.FALL_HOLD+=X;if(window.FALL_LAND)window.FALL_LAND+=X;go();return}requestAnimationFrame(wait)};
-  const go=()=>{
+  /* v325: the Fall's clock stands still while the curtain is up (every waited frame pushes what is planned by that frame's length), so no part of it, sound included, can play behind the curtain */
+  const push=d=>{try{const v=(typeof ACAM!=='undefined'&&ACAM.v)||performance.now();for(const a of ANIMS)if(a.ev.k==='thefall'||a.t0>v)a.t0+=d;if(typeof GLFX!=='undefined')for(const e of GLFX.live)if(e.t0>v)e.t0+=d}catch(e){}if(window.FALL_HOLD)window.FALL_HOLD+=d;if(window.FALL_LAND)window.FALL_LAND+=d};
+  const wait=()=>{if(!INTRO.on||INTRO.el!==el)return;const n=performance.now(),d=n-lt;lt=n;push(d);good=(ready()&&d<120)?good+1:0;if((good>=8&&n-w0>500)||n-w0>12000){window.INTRO_LOAD=false;introFit(el);el.classList.remove('load');go();return}requestAnimationFrame(wait)};
+  /* the frame that built the game may itself have taken seconds: what it used up of the planned wait is given back at once */
+  window.INTRO_LOAD=true;try{const vn=performance.now()-(window.ACAM_LAG||0),a=ANIMS.find(x=>x.ev.k==='thefall');if(a&&typeof FALL_WAIT!=='undefined'){const d=vn+FALL_WAIT-a.t0,h=window.FALL_HOLD,l=window.FALL_LAND;if(d>0)push(d);/* the landing and the hold are kept on the clock of the scene itself */if(l){const L=Date.now()+(a.t0-vn)+4200*0.38;window.FALL_LAND=L;if(h)window.FALL_HOLD=h+(L-l)}}}catch(e){}
+  requestAnimationFrame(wait)}
+function introRun(me){INTRO.on=true;window.INTRO_ON=true;const F=FAC[me.fac],wide=typeof WIDE==='function'&&WIDE();
+  window.FALL_HOLD=(window.FALL_HOLD||Date.now())+INTRO.post;const el=introEl();
+  document.body.classList.add('cine');INTRO.az0=CAM.azT;introFit(el);
+  const P=INTRO.pre,T=el.querySelector('.ititle'),B=el.querySelector('.iblack');try{introLook(0,0,wide?2.5:2.1)}catch(e){}
+  introWait(el,()=>{
   introAt(200,()=>{introLook(0,0,wide?2.5:2.1)});introAt(450,()=>{introLook(0,0,wide?2.5:2.1)});introAt(1500,()=>{introLook(0,0,wide?2.5:2.1)});
   introDrone(P+INTRO.post+4000);introDrift(-0.30,-0.02,6600);introAt(6600,()=>introDrift(0.10,0.34,P-1900-6600+300));introAt(P-1600,()=>introDrift(0,0,1));
   introAt(2300,()=>{T.style.opacity=0;B.style.opacity=0;introCap('A kingdom flourished here.','Its capital, the Crown City, stood on its rock in the heart of the canyon.')});
   introAt(6300,()=>{introCap('');introCut(()=>introLook(0,0,wide?1.45:1.3))});
   introAt(6900,()=>introCap('Its king wanted more.','He gathered the five Crown Stones and set them in his crown.'));
-  introAt(P-1900,()=>{introCap('');introCut(()=>fitBoard())});
+  introAt(P-1900,()=>{introCap('');introCut(()=>introLook(0,0,OPEN.z(wide),0.07))});
   introAt(P-1250,()=>introCap('Then it fell from the sky.'));
   introAt(P+2300,()=>introCap(''));
-  introAt(P+4300,()=>introCap('The crown broke.','Four Crown Stones were thrown across the land. The fifth lies inside the Beast.'));
-  introAt(P+7300,()=>{introCap('');introCut(()=>{const h=window.FALL_HOLD;window.FALL_HOLD=0;try{frameArmy(me.id)}catch(e){}window.FALL_HOLD=h})});
-  introAt(P+7900,()=>introCap('Armies have come through the portals to take what is left.','You lead the '+F.name+'.'));
-  INTRO.timers.push(setTimeout(()=>introEnd(),P+4400+INTRO.post-150))};
-  requestAnimationFrame(wait)}
-/* v255: the camera circles the city slowly during the two city shots (CAM.az around the board's centre), and a low drone plays under the film */
+  introAt(P+OPEN.land+900,()=>introCap('The crown broke.','Four Crown Stones were thrown across the land. The fifth lies inside the Beast.'));
+  const GS=P+OPEN.land+4400;
+  introAt(GS-300,()=>introCap(''));introAt(GS,()=>{openGlide(me.id,OPEN.glide);const b=el.querySelector('.ibars');if(b)b.style.opacity=0});
+  introAt(GS+450,()=>introCap('Armies have come through the portals to take what is left.','You lead the '+F.name+'.'));
+  INTRO.timers.push(setTimeout(()=>introEnd(),P+4400+INTRO.post-150))})}
+/* the short opening, every game after the first few: the city from above, the Fall, the camera down to your base (about 9.5 seconds) */
+OPEN.z=wide=>wide?1.1:1;
+function openRun(me){INTRO.on=true;window.INTRO_ON=true;const el=introEl();el.classList.add('short');const F=FAC[me.fac],wide=typeof WIDE==='function'&&WIDE(),C=OPEN.city,L=C+OPEN.land,GS=L+OPEN.settle,GE=GS+OPEN.glide,Z=OPEN.z(wide);
+  window.FALL_HOLD=(window.FALL_HOLD||Date.now())+(GE+200-(C+4400));document.body.classList.add('cine');INTRO.az0=CAM.azT;
+  const T=el.querySelector('.ititle'),B=el.querySelector('.iblack');try{introLook(0,0,Z,0.07)}catch(e){}introAt(260,()=>introLook(0,0,Z,0.07));
+  introWait(el,()=>{introLook(0,0,Z,0.07);introAt(120,()=>introLook(0,0,Z,0.07));
+    introDrone(GE+900);introDrift(-0.13,0.05,L+400);
+    introAt(200,()=>{B.style.transition='opacity .8s';T.style.transition='opacity .6s';T.style.opacity=0;B.style.opacity=0;introCap('The Crown City')});
+    introAt(C-500,()=>introCap(''));
+    introAt(L+1000,()=>introCap('The crown is broken.'));
+    introAt(GS-350,()=>introCap(''));
+    introAt(GS,()=>{openGlide(me.id,OPEN.glide);const b=el.querySelector('.ibars');if(b)b.style.opacity=0});
+    introAt(GS+450,()=>introCap('You lead the '+F.name+'.'));
+    introAt(GE-450,()=>introCap(''));
+    INTRO.timers.push(setTimeout(()=>introEnd(),GE+60))})}
+/* the camera comes down from the high view to where a turn starts (frameArmy's own zoom and place), and turns back to its usual side on the way */
+function openGlide(pid,ms){const box=document.getElementById('boardbox');if(!box||!G)return;cancelAnimationFrame(OPEN.raf||0);cancelAnimationFrame(INTRO.raf||0);
+  const fr=()=>[(box.scrollLeft+box.clientWidth/2)/Math.max(1,box.scrollWidth),(box.scrollTop+box.clientHeight/2)/Math.max(1,box.scrollHeight)];
+  const put=f=>{box.scrollLeft=f[0]*box.scrollWidth-box.clientWidth/2;box.scrollTop=f[1]*box.scrollHeight-box.clientHeight/2};
+  const z0=zoom,f0=fr(),a0=CAM.az,a1=INTRO.az0!=null?INTRO.az0:CAM.azT,h=window.FALL_HOLD;
+  window.FALL_HOLD=0;CAM.az=CAM.azT=a1;try{frameArmy(pid)}catch(e){}window.FALL_HOLD=h;const z1=zoom,f1=fr();
+  zoom=z0;CAM.az=CAM.azT=a0;layout();put(f0);const t0=performance.now();OPEN.fin=()=>{zoom=z1;CAM.az=CAM.azT=a1;layout();put(f1)};
+  const step=()=>{if(!INTRO.on)return;const k=Math.min(1,(performance.now()-t0)/ms),e=k<0.5?4*k*k*k:1-Math.pow(-2*k+2,3)/2;
+    zoom=z0*Math.pow(z1/z0,e);CAM.az=CAM.azT=a0+(a1-a0)*e;layout();put([f0[0]+(f1[0]-f0[0])*e,f0[1]+(f1[1]-f0[1])*e]);if(k<1)OPEN.raf=requestAnimationFrame(step)};
+  OPEN.raf=requestAnimationFrame(step)}
+/* the curtain: up the moment Play is pressed (before the page stops to build the game), down when the opening starts or when there is none */
+function openCurtain(){OPEN.up=1;OPEN.mute=true;const el=introEl();el.classList.add('load');el.style.willChange='opacity';el.style.transition='opacity .16s';el.style.opacity=0;requestAnimationFrame(()=>{el.style.opacity=1});document.body.classList.add('cine')}
+function openDrop(){OPEN.mute=false;OPEN.up=0;clearTimeout(OPEN.wd);if(INTRO.on)return;document.body.classList.remove('cine');const el=INTRO.el;if(!el)return;INTRO.el=null;if(INTRO.key){document.removeEventListener('keydown',INTRO.key);INTRO.key=null}el.style.transition='opacity .35s';el.style.opacity=0;setTimeout(()=>{try{el.remove()}catch(e){}},380)}
+{const ng0=newGameUI;newGameUI=function(){const self=this,a=arguments;let want=false;try{want=cfg.map==='realm'&&!OPEN.up&&!(navigator.webdriver&&!openForced())&&!(typeof netOnline==='function'&&netOnline())}catch(e){}
+  if(!want)return ng0.apply(self,a);openCurtain();
+  setTimeout(()=>{window.FALL_LAND=Date.now()+60000;/* the land's first build is the standing city at once (the Fall sets the real moment when it is planned) */try{ng0.apply(self,a)}catch(e){window.FALL_LAND=0;openDrop();throw e}if(!G||!G.realm){window.FALL_LAND=0;openDrop();return}clearTimeout(OPEN.wd);OPEN.wd=setTimeout(()=>{if(!INTRO.on){if(window.FALL_LAND>Date.now()+30000)window.FALL_LAND=0;openDrop()}},8000)/* no Fall came: lift it */},200)}}
+/* while the title screen is up, the pieces the first screen of a game needs are fetched one at a time: each chosen army's gate, keep and figures,
+   the Beast and the camps' creatures. The curtain then has little left to wait for (22 models used to arrive after Play). A phone fetches only
+   the gates, the keeps and the Leaders. */
+function openPreload(){try{if(typeof THREE==='undefined'||!THREE.GLTFLoader||typeof GL==='undefined'||GL.pref==='off'||typeof glModel!=='function'||typeof GLM==='undefined'||screen!=='setup'||(typeof GLM_WAIT!=='undefined'&&GLM_WAIT>1))return;
+    const small=innerWidth<1000,add=f=>{if(f&&typeof f==='string'&&!GLM[f]){glModel(f).catch(()=>{});return true}return false},mf=n=>{const M=typeof MODELS!=='undefined'&&MODELS[n];return !!M&&add(M.file)};
+    for(const st of cfg.seats.slice(0,4)){const F=FAC[st.fac];if(!F)continue;if(typeof LAND_GATE!=='undefined'&&typeof LAND_GATEM!=='undefined'&&LAND_GATE.files[st.fac]&&LAND_GATEM[st.fac]===undefined){landGate(st.fac);return}/* the gate is cut and ready, not only fetched: a gate that arrives after the land is built costs a second build */if(typeof BASE_MODELS!=='undefined'&&BASE_MODELS[st.fac]&&add(BASE_MODELS[st.fac].file))return;for(const u of F.units)if((!small||u.leader)&&mf(u.name))return}
+    if(add(typeof FOUNTAIN_MODEL!=='undefined'&&FOUNTAIN_MODEL)||add('models/camps_rift-beast-city.glb')||add(typeof FALL_BODY!=='undefined'&&FALL_BODY))return;for(const n of ['Rift Guardian','Cracked Wall','Spring Warden','Elder Drake'])if(mf(n))return}catch(e){}}
+setInterval(openPreload,350);
+/* nothing sounds over the opening but the Fall itself, and what is announced meanwhile goes quietly into the list at the side */
+{const ps0=playSound;playSound=function(k){if((OPEN.mute||INTRO.on)&&k!=='fallsky'&&k!=='fallhit')return;return ps0.apply(this,arguments)}}
+{const aq0=annQueue;annQueue=function(e){if(OPEN.mute||INTRO.on){try{if(ANN.on&&G&&e)annFeedAdd(e)}catch(x){}return}return aq0.apply(this,arguments)}}
+/* v255: the camera circles the city slowly during the city shots (CAM.az around the board's centre); v325: the sound under the film is a low soft
+   chord that comes in over three seconds (the first one was two buzzing saw waves at twice the level) */
 function introDrift(a,b,ms){cancelAnimationFrame(INTRO.raf||0);const t0=performance.now(),z=INTRO.az0||0;const f=()=>{if(!INTRO.on)return;const k=Math.min(1,(performance.now()-t0)/ms);CAM.az=CAM.azT=z+a+(b-a)*k;if(k<1)INTRO.raf=requestAnimationFrame(f)};f()}
-function introDrone(ms){try{const c=typeof sndCtx==='function'&&sndCtx();if(!c)return;const g=c.createGain(),t=c.currentTime,d=ms/1000;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(0.11*(SND.vol/0.45),t+2.5);g.gain.setValueAtTime(0.11*(SND.vol/0.45),t+d-3);g.gain.linearRampToValueAtTime(0,t+d);
-    const lp=c.createBiquadFilter();lp.type='lowpass';lp.frequency.setValueAtTime(220,t);lp.frequency.linearRampToValueAtTime(520,t+d*0.55);lp.frequency.linearRampToValueAtTime(180,t+d);lp.connect(g);g.connect(c.destination);
-    const os=[55,55.6,82.4,110.3].map((f,i)=>{const o=c.createOscillator();o.type=i<2?'sawtooth':'triangle';o.frequency.value=f;const og=c.createGain();og.gain.value=i<2?0.5:0.3;o.connect(og);og.connect(lp);o.start(t);o.stop(t+d+0.1);return o});INTRO.snd={g,os}}catch(e){}}
+function introDrone(ms){try{const c=typeof sndCtx==='function'&&sndCtx();if(!c)return;const g=c.createGain(),t=c.currentTime,d=ms/1000,V=0.045*(SND.vol/0.45);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(V,t+3);g.gain.setValueAtTime(V,Math.max(t+3,t+d-3));g.gain.linearRampToValueAtTime(0,t+d);
+    const lp=c.createBiquadFilter();lp.type='lowpass';lp.frequency.value=420;lp.connect(g);g.connect(c.destination);
+    const os=[[55,'sine',0.5],[82.4,'sine',0.34],[110.3,'triangle',0.2],[164.9,'sine',0.1]].map(([f,ty,v])=>{const o=c.createOscillator();o.type=ty;o.frequency.value=f;const og=c.createGain();og.gain.value=v;o.connect(og);og.connect(lp);o.start(t);o.stop(t+d+0.1);return o});INTRO.snd={g,os}}catch(e){}}
 function introQuiet(){const s=INTRO.snd;INTRO.snd=null;if(!s)return;try{const c=SND.ctx,t=c.currentTime;s.g.gain.cancelScheduledValues(t);s.g.gain.setValueAtTime(s.g.gain.value,t);s.g.gain.linearRampToValueAtTime(0,t+0.5);for(const o of s.os)o.stop(t+0.6)}catch(e){}}
-function introEnd(){const was=INTRO.on;INTRO.on=false;window.INTRO_ON=false;document.body.classList.remove('cine');cancelAnimationFrame(INTRO.raf||0);if(was&&INTRO.az0!=null){CAM.az=CAM.azT=INTRO.az0}if(INTRO.key){document.removeEventListener('keydown',INTRO.key);INTRO.key=null}introClear();if(was){try{localStorage.setItem('hexmarch.introN',String(introSeen()+1))}catch(e){}}}
-function introSkip(){if(!INTRO.on)return;const me=G&&G.players.find(p=>p.ctrl==='human');introQuiet();introEnd();try{const v=(typeof ACAM!=='undefined'&&ACAM.v)||performance.now();for(const a of ANIMS)if(a.ev.k==='thefall')a.t0=v-4300;if(typeof GLFX!=='undefined')for(const e of GLFX.live)if(e.t0>v)e.t0=v-1e7;
-    window.FALL_LAND=Date.now()-1;window.QUAKE={t0:Date.now()-4000,dur:2300};window.FALL_HOLD=Date.now()+300;if(typeof GL!=='undefined'&&GL)GL.sig='';refresh();if(me)setTimeout(()=>{try{frameArmy(me.id)}catch(e){}},350)}catch(e){}}
+function introEnd(){const was=INTRO.on;INTRO.on=false;window.INTRO_ON=false;window.INTRO_LOAD=false;OPEN.up=0;OPEN.mute=false;clearTimeout(OPEN.wd);cancelAnimationFrame(OPEN.raf||0);document.body.classList.remove('cine');cancelAnimationFrame(INTRO.raf||0);if(was&&INTRO.az0!=null){CAM.az=CAM.azT=INTRO.az0}if(was&&OPEN.fin){try{OPEN.fin()}catch(e){}}OPEN.fin=null;if(INTRO.key){document.removeEventListener('keydown',INTRO.key);INTRO.key=null}introClear();
+  if(was){try{document.body.classList.add('hudin');setTimeout(()=>document.body.classList.remove('hudin'),750)}catch(e){}try{localStorage.setItem('hexmarch.introN',String(introSeen()+1))}catch(e){}}}
+function introSkip(){if(!INTRO.on)return;const me=G&&G.players.find(p=>p.ctrl==='human');window.FALL_SKIP=1;OPEN.fin=null;introQuiet();introEnd();try{const v=(typeof ACAM!=='undefined'&&ACAM.v)||performance.now();for(const a of ANIMS)if(a.ev.k==='thefall')a.t0=v-4300;if(typeof GLFX!=='undefined')for(const e of GLFX.live)e.t0=v-1e7;if(typeof fxDarkSet==='function')fxDarkSet(0);
+    const landed=!(window.FALL_LAND&&Date.now()<window.FALL_LAND);window.FALL_LAND=Date.now()-1;if(!landed)window.QUAKE={t0:Date.now()-4000,dur:2300};window.FALL_HOLD=Date.now()+300;if(!landed&&typeof GL!=='undefined'&&GL)GL.sig='';refresh();if(me){window.FALL_HOLD=0;try{frameArmy(me.id)}catch(e){}window.FALL_HOLD=Date.now()+300;setTimeout(()=>{try{frameArmy(me.id)}catch(e){}},350)}}catch(e){}}
 
 /* v238 THE PALE COVENANT on the page: the grave counter, the feed-or-raise window, the skull, the chips */
 {const f0=enginePill;enginePill=function(p){try{if(p&&p.fac==='curse'&&typeof gravesOn==='function'&&gravesOn()){const col=FAC.curse.color,gs=(G.graves||[]).filter(g=>g.owner===p.id).length,gh=G.units.filter(u=>u.ghoul&&u.owner===p.id&&alive(u)).length,dk=dkAlive(p)[0];
@@ -15215,7 +15329,7 @@ function gemDraw(now){if(!G||!G.realm||G.phase||typeof gemGuards!=='function'||t
 {const f0=sitesDraw;sitesDraw=function(now){f0.apply(this,arguments);try{gemDraw(now)}catch(e){}}}
 
 /* v317 THE DRAKE'S MINE: the two tunnel hexes behind each lair are outlined and named, shut (while the Drake lives) or open. */
-function mineDraw(now){if(!G||!G.realm||G.phase||!G.mines||!G.mines.length||!RULES.MINE)return;const U=(typeof vUnit==='function'?vUnit():SZ)||SZ,S=Math.max(9,U*0.55);
+function mineDraw(now){if(!G||!G.realm||G.phase||!G.mines||!G.mines.length||!RULES.MINE||window.INTRO_ON)return;const U=(typeof vUnit==='function'?vUnit():SZ)||SZ,S=Math.max(9,U*0.55);
   for(const m of G.mines){const cs=m.cells.map(k=>k.split(',').map(Number));ctx.save();const col=m.open?'rgba(255,200,110,.85)':'rgba(255,150,70,.9)';
     for(const [q,r] of cs){if(VIEW==='3d')polyPath(hexTop(...world(q,r),0.9,0.03));else hexPath(...px(q,r),SZ*0.9);ctx.setLineDash(m.open?[]:[5,5]);ctx.lineWidth=2.2;ctx.strokeStyle=col;ctx.stroke()}
     ctx.setLineDash([]);const [q,r]=cs[0],[x,y]=VIEW==='3d'?proj(...world(q,r),0.2):px(q,r);const t=m.open?'MINE · open':'MINE · shut while the Drake lives';
