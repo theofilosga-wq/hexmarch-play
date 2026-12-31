@@ -2234,7 +2234,7 @@ function marchName(shape){if(!shape)return '';const who=shape.foe?(shape.foe.kin
 function blockReform(pos,d){const [px,py]=pix(DIRS[d][0],DIRS[d][1]);const fr=([q,r])=>{const [x,y]=pix(q,r);return x*px+y*py};
   const units=[...pos.keys()];const hexes=units.map(v=>pos.get(v)).sort((a,b)=>fr(b)-fr(a));
   const order=units.slice().sort((a,b)=>blockRank(a)-blockRank(b)||fr(pos.get(b))-fr(pos.get(a))||a.id-b.id);order.forEach((v,i)=>pos.set(v,hexes[i]))}
-function phalanxJoin(u,t){if(!RULES.PHALANX2||!u||!t)return 0;let n=0;for(const v of phalanxGroup(u)){if(v===u||v.jointT===G.tok||(v.st&&v.st.frozen))continue;const set=atkCells(v);if(cells(t).some(([a,b])=>set.has(key(a,b))))n++}return n}
+function phalanxJoin(u,t){if(!RULES.PHALANX2||!u||!t)return 0;let n=0;for(const v of phalanxGroup(u)){if(v===u||v.jointT===G.tok||(v.st&&(v.st.frozen||v.st.recall)))continue;const set=atkCells(v);if(cells(t).some(([a,b])=>set.has(key(a,b))))n++}return n}
 function phalanxSize(u){if(RULES.PHALANX2&&u&&u.owner>=0&&G.players[u.owner]&&G.players[u.owner].hold&&facOf(u).phalanx&&!u.summon&&u.kind!=='wall')return 99;if(!RULES.PHALANX||!u||u.kind==='wall'||u.summon||!facOf(u).phalanx)return 0;
   const cs=G.units.filter(v=>v.id!==u.id&&v.kind!=='wall'&&!v.summon&&v.owner===u.owner&&!v.statue&&!v.egg);if(cs.length<RULES.PHALANX-1)return 1;
   const seen=[u];for(let i=0;i<seen.length;i++){const x=seen[i];for(let j=cs.length-1;j>=0;j--)if(distUU(x,cs[j])===1){seen.push(cs[j]);cs.splice(j,1)}}return seen.length}
@@ -2704,7 +2704,7 @@ function computeHolder(){
   G.holder=ts.length===1?ts[0]:null;G.contested=ts.length>1;
 }
 function teamName(t){if(G.vs)return t===0?FAC[G.players[0].fac].name:'The Ooze';if(G.teams)return 'Team '+'ABC'[t];return FAC[G.players.find(p=>p.team===t).fac].name}
-const tbSnap=u=>{const st=Object.assign({},u.st);st.curses=Object.assign({},u.st&&u.st.curses||{});return {q:u.q,r:u.r,dir:u.dir,hp:u.hp,st}};
+const tbSnap=u=>{const st=Object.assign({},u.st);st.recall=0;/* v343: Turn Back and Revert never bring a recall back */st.curses=Object.assign({},u.st&&u.st.curses||{});return {q:u.q,r:u.r,dir:u.dir,hp:u.hp,st}};
 function tbRecord(p){if(!RULES.TURNBACK||!G.units.some(v=>v.owner===p.id&&v.kind!=='wall'&&(v.ability==='turnback'||v.ability2==='turnback')))return;
   for(const v of G.units){if(v.kind==='wall'||v.egg||v.statue)continue;v.tb=v.tb||{};const o=v.tb[p.id];v.tb[p.id]={prev:o?o.cur:null,cur:tbSnap(v)}}}
 const tbState=(u,v)=>v&&v.tb&&v.tb[u.owner]&&v.tb[u.owner].prev||null;
@@ -2772,7 +2772,7 @@ function beginTurn(){
     {const sc=cells(u).find(([q,r])=>shrineOn(q,r));if(sc&&healUnit(u,2,'#9ff0c0','Shrine')){vfx({k:'buff',at:[u.q,u.r],col:'#9ff0c0'});const back=G.round+RULES.SHRINE_REST+1;(G.shrineOff=G.shrineOff||{})[key(sc[0],sc[1])]=back;
       addLog(p.id,`${u.name} drinks from the shrine; it is spent until round ${back}.`);if(trk()&&!SIM){const e=tFx(p.fac,'','Shrine');if(e)e.uses++}}}
     if(F.homeHeal&&onHome(u))healUnit(u,F.homeHeal,'#5fd68e','Indigo ground (home)');
-    if(G.realm&&!u.machine&&p.fount&&!p.keepDown&&featAt(p.fount[0],p.fount[1])==='fountain'&&distUC(u,p.fount[0],p.fount[1])<=1&&u.hp<u.maxhp){if(healUnit(u,REALM.heal,'#5fd68e','Healing Fountain'))vfx({k:'buff',at:[u.q,u.r],col:'#9fe8ff'})}/* v135 (owner): the fountain heals the units next to it (was the whole valley) */
+    fountSettle(u);/* v343 */if(G.realm&&!u.machine&&p.fount&&!p.keepDown&&featAt(p.fount[0],p.fount[1])==='fountain'&&distUC(u,p.fount[0],p.fount[1])<=1&&u.hp<u.maxhp){if(fountHealAt(u)/* v343: its own number, the last block */)vfx({k:'buff',at:[u.q,u.r],col:'#9fe8ff'})}/* v135 (owner): the fountain heals the units next to it (was the whole valley) */
     else if(G.realm&&!u.machine&&!(p.fount&&featAt(p.fount[0],p.fount[1])==='fountain')&&inValley(p,u.q,u.r)&&u.hp<u.maxhp)healUnit(u,REALM.heal,'#5fd68e','Home valley');
     if(onStone(u)&&u.hp<u.maxhp){const o=[CUR_SRC,CUR_TAG,CUR_NAME];CUR_SRC=u;CUR_TAG='Abil';CUR_NAME='Sons of the Earth';if(healUnit(u,REALM.sons.heal,'#d9a45b','Sons of the Earth'))vfx({k:'buff',at:[u.q,u.r],col:'#d9a45b'});[CUR_SRC,CUR_TAG,CUR_NAME]=o}/* v167 */
     // Grove (Circle of Priests): holy ground heals 1 at the start of its owner's turn, friend or foe; credited to the Druid who raised it.
@@ -2827,7 +2827,7 @@ function beginTurn(){
   }}
   if((G.mode==='conquest'||G.mode==='warlord')&&teamScore(p.team)>=target){G.over={team:p.team,how:'heart'};HOOKS.over();return}
   if((G.score[p.team]||0)>s0)announce({k:'score',team:p.team,gain:G.score[p.team]-s0,scores:scoreSnap(),target});
-  HOOKS.turn();
+  turnReady();/* v343: the last block; the page hears of the turn when all of its start is done */
 }
 function endTurn(){
   if(G.over)return;
@@ -2870,7 +2870,7 @@ function endTurn(){
   advance();
 }
 // Cooldown meaning: at the end of its owner's turn, an ability that was ready, affordable (its cost within the turn's starting AP) and not used counts one ready-but-unused turn.
-function tReady(p){if(!trk()||SIM)return;for(const u of G.units){if(u.owner!==p.id||u.kind==='wall'||u.st.frozen||(hasCurse(u,'silence')&&!RULES.ROT_CURSES))continue;for(const k of abilsOf(u)){if(cdOf(u,k)>0||G.apMax<abilCost(u,k))continue;const s=tStat(u);if(!s)continue;const e=tFx(s.fac,s.name,ABIL[k].name);if(e)e.readyUnused=(e.readyUnused||0)+1}}}
+function tReady(p){if(!trk()||SIM)return;for(const u of G.units){if(u.owner!==p.id||u.kind==='wall'||u.st.frozen||(hasCurse(u,'silence')&&!RULES.ROT_CURSES))continue;for(const k of abilsOf(u)){if(cdOf(u,k)>0||k==='recall'/* v343: every unit's, not a row a turn */||G.apMax<abilCost(u,k))continue;const s=tStat(u);if(!s)continue;const e=tFx(s.fac,s.name,ABIL[k].name);if(e)e.readyUnused=(e.readyUnused||0)+1}}}
 function advance(){
   let i=G.cur;
   for(let k=0;k<G.players.length;k++){
@@ -3562,7 +3562,7 @@ function attack(u,t){
   const bar0=hasBarrier(t);hurt(t,dmg);creditSunder(t,dmg+cov,d0s,hp0);const barBroke=bar0&&!t.bar;
   if(u.st&&u.st.sand){u.st.sand=0;tSupBy(-1,'chrono','Hourglass Sand','uses',1)}
   if(u.st&&u.st.echo&&t.kind!=='wall'){u.st.echo=0;const v2=G.units.filter(v=>v!==t&&v.kind!=='wall'&&tm(v.owner)!==tm(u.owner)&&!v.statue&&alive(v)&&distUU(u,v)===1).sort((a,b)=>a.hp-b.hp)[0];if(v2){const o=CUR_NAME;CUR_NAME='Echo';if(!SIM)vfx({k:'slash',from:nearCell(u,v2),to:[v2.q,v2.r],col:F.color});addLog(u.owner,`Echo: the blow lands on ${v2.name} too.`);hurt(v2,dmg,F.color);CUR_NAME=o}}
-  if(RULES.PHALANX2&&alive(t)&&(t.kind!=='wall'||t.monster||t.beast)&&tm(t.owner)!==tm(u.owner)){const grp=phalanxGroup(u);let n=0;for(const v of grp){if(v===u||v.jointT===G.tok||(v.st&&v.st.frozen)||!alive(t))continue;const set=atkCells(v);if(!cells(t).some(([a,b])=>set.has(key(a,b))))continue;v.jointT=G.tok;const o=[CUR_SRC,CUR_NAME];CUR_SRC=v;CUR_NAME='Phalanx strike';hurt(t,1,'#eef0f4');[CUR_SRC,CUR_NAME]=o;n++}if(n&&!SIM)addLog(u.owner,`The phalanx strikes together: ${n} more blow${n>1?'s':''}.`)}// v71
+  if(RULES.PHALANX2&&alive(t)&&(t.kind!=='wall'||t.monster||t.beast)&&tm(t.owner)!==tm(u.owner)){const grp=phalanxGroup(u);let n=0;for(const v of grp){if(v===u||v.jointT===G.tok||(v.st&&(v.st.frozen||v.st.recall/* v343: it gave up its whole turn */))||!alive(t))continue;const set=atkCells(v);if(!cells(t).some(([a,b])=>set.has(key(a,b))))continue;v.jointT=G.tok;const o=[CUR_SRC,CUR_NAME];CUR_SRC=v;CUR_NAME='Phalanx strike';hurt(t,1,'#eef0f4');[CUR_SRC,CUR_NAME]=o;n++}if(n&&!SIM)addLog(u.owner,`The phalanx strikes together: ${n} more blow${n>1?'s':''}.`)}// v71
   if(RULES.FORTRESS&&u.name==='Gunner'&&u.wpn&&fortSecret(u)){const dd=dirTo(u.q,u.r,t.q,t.r);const b=unitAt(t.q+DIRS[dd][0],t.r+DIRS[dd][1]);if(b&&b.kind!=='wall'&&tm(b.owner)!==tm(u.owner)){const o=CUR_NAME;CUR_NAME='Secret Weapon (pierce)';hurt(b,Math.max(1,effAtk(u)-effDef(b)),F.color);CUR_NAME=o}}// v67
   if(hexd!=null&&hexd>dmg+cov)tFxBy(u.st.hexBy,'mage','Hex','blocked',hexd-dmg-cov);
   if(guarded)tFxBy(t.id,'mage','Guard','blocked',Math.min(dmg,Math.max(0,hp0)),true);
@@ -3928,7 +3928,7 @@ function useAbility(u,k,q,r,dest){
   if(G.realm&&u.lord&&A.el){const pw=lordPow(u,A.el);if(pw)A=Object.assign({},A,{dmg:A.dmg?A.dmg+pw:A.dmg,heal:A.heal?A.heal+pw:A.heal,push:A.push?A.push+pw:A.push,splash:A.splash?A.splash+pw:A.splash,behind:A.behind?A.behind+pw:A.behind})}// v75 Elements: Elemental spells power the Lord
   if(u.st&&u.st.stealth){u.st.stealth=0;fx(u,'revealed','#c81ca6')}// Stealth ends when the unit uses an ability
   {const cost=abilCost(u,k);G.ap-=cost;if(A.spell&&spellEcho(u)){u.echoed=true;if(cost<A.cost&&trk()&&!SIM){const e=tFx(G.players[u.owner].fac,'','Spell Echo (talent)');if(e){e.uses++;e.apGranted+=A.cost-cost}}}}
-  if(!A.aux)u.fought=true;// Defender Barrier: using an ability (Dismantle aside) means no Barrier at the end of this turn
+  u.abT=G.tok;/* v343: any ability, a free one too: it may not recall this turn */if(!A.aux)u.fought=true;// Defender Barrier: using an ability (Dismantle aside) means no Barrier at the end of this turn
   if(!A.free)u.acted=true;setCd(u,k,Math.max(1,A.cd+1-(k==='march'&&utal(u,'warchief')?1:0)-(k==='drakebreath'&&utal(u,'draconic')?1:0)-synB(u,'rest')-(crownRung(tm(u.owner))>=5?REALM.crownLadder.rest:0)));/* v180: crown rung 5 */G.amode=null;G.aim=null;CUR_SRC=u;CUR_TAG='Abil';CUR_NAME=A.name;{const s=tStat(u);if(s){s.abils++;const e=srcFx();if(e){e.uses++;if(s.lastAbil!=null){e.gapSum+=G.round-s.lastAbil;e.gapN++}s.lastAbil=G.round}if(s.firstAct==null)s.firstAct=G.round;const key=s.fac+':'+A.name;trk().abil[key]=(trk().abil[key]||0)+1}}
   if(!SIM&&(A.special==='gainap'||A.special==='quicken'))G.combo=true;// Hourglass plan check: the rest of this turn is a combo turn
   addLog(u.owner,`${u.name} uses ${A.name}.`);
@@ -4139,7 +4139,7 @@ function useAbility(u,k,q,r,dest){
     case 'overload':{const area=shapeCells(u,k,q,r);const ts=areaUnits(u,A,area);for(const t of ts)applyHit(u,t,A);const hitSet=new Set(ts);const A1=Object.assign({},A,{dmg:1,special:null});
       for(const t of ts){const nx=G.units.filter(v=>v.kind!=='wall'&&!hitSet.has(v)&&tm(v.owner)!==tm(u.owner)&&alive(v)&&!v.statue&&!v.egg&&distUU(v,t)===1&&distUU(v,u)>1).sort((a,b)=>a.hp-b.hp||a.id-b.id)[0];
         if(nx){hitSet.add(nx);if(!SIM)vfx({k:'chain',pts:[[t.q,t.r],[nx.q,nx.r]],col:F.color});applyHit(u,nx,A1)}}break}// v77 (owner): the spark chains once per victim
-    case 'offer':/* v315 */case 'toll':/* v282 */case 'channel':/* v230 */case 'prayer':case 'darkprayer':/* v228 */case 'hailstorm':/* v227 */case 'brand':case 'blackpyre':/* v225 */case 'wintergrasp':/* v226 */case 'timelock':case 'dashstrike':case 'stasisfield':case 'decoy':case 'stealtime':case 'snatch':case 'revert':case 'twingates':case 'lifegate':case 'riftshot':case 'abduct':case 'collapse':case 'oozesplit':case 'engulf':case 'devour2':case 'oozeburst':case 'flood':case 'slimespawn':case 'acidflask':case 'coalesce':case 'frostmerge':case 'claim':case 'gravehold':case 'borrow':case 'timedrain':case 'hush':/* v303 */case 'judge':/* v308 */newUse(u,k,A,tgt,q,r,dest);break;// v111 (v189: frostmerge)
+    case 'recall':/* v343 */case 'offer':/* v315 */case 'toll':/* v282 */case 'channel':/* v230 */case 'prayer':case 'darkprayer':/* v228 */case 'hailstorm':/* v227 */case 'brand':case 'blackpyre':/* v225 */case 'wintergrasp':/* v226 */case 'timelock':case 'dashstrike':case 'stasisfield':case 'decoy':case 'stealtime':case 'snatch':case 'revert':case 'twingates':case 'lifegate':case 'riftshot':case 'abduct':case 'collapse':case 'oozesplit':case 'engulf':case 'devour2':case 'oozeburst':case 'flood':case 'slimespawn':case 'acidflask':case 'coalesce':case 'frostmerge':case 'claim':case 'gravehold':case 'borrow':case 'timedrain':case 'hush':/* v303 */case 'judge':/* v308 */newUse(u,k,A,tgt,q,r,dest);break;// v111 (v189: frostmerge)
     default:{
       const area=shapeCells(u,k,q,r);
       const ts=A.aim==='unit'?(tgt?[tgt]:[]):areaUnits(u,A,area);
@@ -4990,7 +4990,7 @@ function storyBeastAct(){const b=storyBeast();if(!b)return;if(b.st&&b.st.frozen>
   [CUR_SRC,CUR_TAG,CUR_NAME]=o;if(!SIM){const O=tObj();if(O&&O.beast){O.beast.strikes+=n;O.beast[A.k]=(O.beast[A.k]||0)+1;O.beast.atkDmg=O.beast.atkDmg||{};O.beast.atkDmg[A.k]=(O.beast.atkDmg[A.k]||0)+dealt;O.beast.atkKills=O.beast.atkKills||{};O.beast.atkKills[A.k]=(O.beast.atkKills[A.k]||0)+bk}}}
 // round start on the Realm (STORY): the Rift closes, the Beast attacks, waves are born, spawns act, the Drakes wake, the Old God walks
 function storyRound(){const b=storyBeast();
-  if(b){b.maxhp=Math.max(REALM.beastFloor,b.maxhp-REALM.beastDecay);b.hp=Math.min(b.hp,b.maxhp);storyBeastAct()}
+  if(b){b.maxhp=Math.max(REALM.beastFloor,b.maxhp-REALM.beastDecay);const h0=b.hp;b.hp=Math.min(b.hp,b.maxhp);if(!SIM&&h0>b.hp){/* v343: what it loses is seen and written */fx(b,'−'+(h0-b.hp),'#c99bff');addLog(null,`The Rift Beast weakens: it loses ${h0-b.hp} HP as the round begins (${b.hp} left).`)}storyBeastAct()}
   storyWaves();riftClaims();storySpawns();storyGodTurn();
   let dkN=0,dkR=null;/* v340: a Drake whose Hoard was emptied is awake already; the banner names the ones that wake NOW */
   if(G.round===REALM.drakeAt)for(const R of G.rooms||[])if(R.state==='sleeping'&&R.enc==='drake'){const m=makeMonster('drake',R.c[0],R.c[1],R.id);m.tier=R.tier;const m0=occ();for(let d=0;d<6;d++){const a=R.c[0]+DIRS[d][0],c=R.c[1]+DIRS[d][1];if(passable(a,c)&&!m0.get(key(a,c))){m.size=2;m.dir=d;break}}
@@ -7194,8 +7194,8 @@ function giantU(u){return !!(u&&u.kind!=='wall'&&u.owner>=0&&G.players[u.owner]&
 function stoneHex(q,r,set){if(set)return set.has(key(q,r));const pt=G.paint[key(q,r)];return !!(pt&&pt.fac==='giants'&&pt.kind==='stone')}
 function fallCells(f){const u=byId(f.by);if(f.k==='boulder')return ringCells().filter(([a,b])=>hd(a,b,f.q,f.r)<=1);return ringCells().filter(([a,b])=>hd(a,b,f.q,f.r)<=2)}
 function fallLand(f){const u=byId(f.by);if(!u||!alive(u)||u.kind==='wall')return;if(u.st)u.st.windup=0;if(u.st&&u.st.frozen>0){if(!SIM)fx(u,'the blow is lost','#9aa3b5');return}
-  const sv={acted:u.acted,moved:u.moved,cd:cdOf(u,f.k),ap:G.ap,amode:G.amode,aim:G.aim,land:G.landing};G.landing=u.id;
-  try{useAbility(u,f.k,f.q,f.r)}finally{G.landing=sv.land;u.acted=sv.acted;u.moved=sv.moved;setCd(u,f.k,sv.cd);G.ap=sv.ap;G.amode=sv.amode;G.aim=sv.aim}}
+  const sv={acted:u.acted,moved:u.moved,abT:u.abT/* v343: last turn's cast lands: it does not cost this turn's recall */,cd:cdOf(u,f.k),ap:G.ap,amode:G.amode,aim:G.aim,land:G.landing};G.landing=u.id;
+  try{useAbility(u,f.k,f.q,f.r)}finally{G.landing=sv.land;u.acted=sv.acted;u.moved=sv.moved;u.abT=sv.abT;setCd(u,f.k,sv.cd);G.ap=sv.ap;G.amode=sv.amode;G.aim=sv.aim}}
 function fallTurn(){const pid=G.cur;for(const u of G.units)if(u.owner===pid&&u.st&&u.st.recover>0)u.st.recover--;if(!G.falls||!G.falls.length)return;const mine=G.falls.filter(x=>x.owner===pid);if(!mine.length)return;G.falls=G.falls.filter(x=>x.owner!==pid);for(const f of mine)fallLand(f)}
 {const f0=beginTurn;beginTurn=function(){const r=f0.apply(this,arguments);try{if(giants2On()&&!G.phase&&!G.over)fallTurn()}catch(e){}return r}}
 {const f0=effMov;effMov=function(u){if(u&&u.st&&giants2On()){if(u.st.windup)return 0;if(u.st.recover===1)return Math.max(0,f0.apply(this,arguments)-REALM.giants2.recover)}return f0.apply(this,arguments)}}
@@ -8539,7 +8539,7 @@ ABIL.offer={name:'Offer the Stone',cost:0,cd:0,aim:'self',special:'offer',bot:'o
 {const c0=canAbil;canAbil=function(u,k){if(k==='offer'){try{return gemOfferOk(u)}catch(e){return false}}return c0.apply(this,arguments)}}
 {const f0=useAbility;useAbility=function(u,k){if(k==='offer'&&!gemOfferOk(u))return;return f0.apply(this,arguments)}}
 {const f0=newUse;newUse=function(u,k,A,tgt,q,r,dest){if(A&&A.special==='offer'){u.st.offer=1;
-    if(!SIM){const p=G.players[u.owner],f=gemFount(p);fx(u,'offering','#ffd766');if(f)vfx({k:'buff',at:f.slice(),col:'#ffd766',cam:1});addLog(u.owner,`The ${u.name} offers its Crown Stone to the fountain. If no enemy hits it before the ${FAC[p.fac].name}' next turn, their whole army ${gemHealText()}.`)}return}
+    if(!SIM){const p=G.players[u.owner],f=gemFount(p);fx(u,'offering','#ffd766');if(f)vfx({k:'buff',at:f.slice(),col:'#ffd766',cam:1});addLog(u.owner,`The ${u.name} offers its Crown Stone to the fountain. If no enemy hits it before the ${whoseName(FAC[p.fac].name)} next turn, their whole army ${gemHealText()}.`)}return}
   return f0.apply(this,arguments)}}
 function gemOfferTurn(p){if(!gemHealOn()||!p||!p.alive||SIM)return;
   for(const u of G.units.slice()){if(u.owner!==p.id||!u.st||!u.st.offer)continue;u.st.offer=0;const x=lootOf(u),f=gemFount(p);if(!alive(u)||!x||x.kind!=='stone'||!f||distUC(u,f[0],f[1])>1){if(alive(u))fx(u,'offering lost','#ff7a6a');continue}
@@ -8765,8 +8765,109 @@ function markMeltTurn(p){if(!RULES.MARK_MELT||!G||!G.units||!p)return 0;let n=0;
   return r}}
 {const b0=beginTurn;beginTurn=function(){try{if(RULES.MARK_MELT&&G&&!G.over&&!G.phase)markMeltTurn(P(G.cur))}catch(e){if(typeof console!=='undefined')console.error(e)}return b0.apply(this,arguments)}}
 if(RULES.MARK_MELT&&FAC.ice)FAC.ice.passive=FAC.ice.passive.replace('at 3 marks the enemy freezes and loses its next turn.','a mark lasts through the Frost Hold’s next turn and then melts, and 3 marks at once freeze the enemy: it loses its next turn. So a unit that leaves one mark a hit slows an enemy alone and freezes it only with help (a second unit, a unit that leaves 2, or frozen ground the enemy stays on).');
+/* v343 THE FOUNTAIN AND THE RECALL (owner 30 Dec 2026, 17:10, his yes to the question "build this Fountain together with the recall and let the tester play it":
+   "ναι, κτίσε το fountain και το recall και να το δοκιμάσει ο tester"; docs/office/verdicts/2026-12-30_fountain-what-moves_critic.md and
+   2026-12-30_recall-price_critic.md; docs/BALANCE_MAP.md "The base fountain's heal").
+   A THE FOUNTAIN, RULES.FOUNT_TENTH 1: a unit beside its own Healing Fountain heals REALM.fount.base (3) a round and 1 more for every REALM.fount.per (10) of its
+     FULL health, rounded up (10 HP -> 4, 20 -> 5, 30 -> 6 ...). A unit that took damage from an enemy, a monster or the ground since its owner's last turn began
+     heals REALM.fount.struck (2) that round. No counter of rounds rested. The fountain's own line in beginTurn calls fountHealAt(); the "Home valley" line beside it
+     (boards with no fountain) still reads REALM.heal and is NOT changed. The Keep's fall still dries the fountain; seared and Decay still stop the heal (healUnit).
+     STATE, two plain numbers on a unit's st (cloneU copies them; they travel with the unit in saved and online games): st.hit = it took damage that was not
+     its own side's since its last settling; st.hitR = the same, for the heal of the turn that is beginning. fountSettle(u), called on the fountain's line for
+     every unit of the player whose turn begins, moves hit into hitR: damage before that line counts for this round's heal, damage after it for the next.
+   B THE RECALL, RULES.RECALL 1 (HIS idea of 30 Dec, 11:18; HIS correction of 16:23: NO heal on arrival, "so that the player can choose when to stop"):
+     ABIL.recall, on every unit of an army's own roster. The unit gives up its whole turn (it must not have walked, run, struck or cast; then it can do nothing
+     more). If nothing damages it before its owner's next turn begins, it stands on the nearest free hex beside its own fountain (recallLand, BEFORE the old
+     beginTurn, so the fountain heals it that same turn and it may walk and act). Broken by: damage that is not its own side's (burning ground at the end of its
+     own turn included), a chill or a frost mark LAID during the cast (old marks do not stop it), and at the landing: a dry fountain, a Crown Stone, the crown,
+     a freeze. REFUSED (list canAbil AND entry useAbility): the Crown Stone's carrier, the King, summoned units / statues / eggs / machines (the flag gates'
+     list, with the Archdemon and the Time Wraith as the crown counts them), once the Keep has fallen, a unit already beside its fountain, frozen or silenced.
+     STATE: u.st.recall (a plain number on st). A recalling unit is refused in moveOpts / attackTargets / canAbil and in doMove / attack / useAbility.
+   Bots: one plain rule (recallBot): at a third of its health or less, further than REALM.recallFar hexes from its fountain, and no enemy or monster able to reach it.
+   Tracking: rows 'Recall (cast)', 'Recall (landed)', 'Recall (broken)', 'Recall (lost)' per unit name; on a unit's own record recalls and fountHp (health the
+   fountain gave it). Check: node sim/v343_fountain_recall_check.js. */
+RULES.FOUNT_TENTH=1;RULES.RECALL=1;
+REALM.fount={base:3,per:10,struck:2};REALM.recallFar=8;
+function fountFull(u){const R=REALM.fount;return R.base+Math.ceil(Math.max(1,(u&&u.maxhp)||1)/R.per)}
+function fountStruck(u){return !!(u&&u.st&&u.st.hit)}/* its NEXT heal is the small one */
+function fountSettle(u){if(u&&u.st&&(u.st.hit||u.st.hitR)){u.st.hitR=u.st.hit?1:0;u.st.hit=0}}
+function fountAmt(u,now){return !RULES.FOUNT_TENTH?REALM.heal:(now?u.st&&u.st.hitR:fountStruck(u))?REALM.fount.struck:fountFull(u)}
+function fountHealAt(u){const h=healUnit(u,fountAmt(u,1),'#5fd68e','Healing Fountain');if(h&&!SIM&&trk()){const s=tStat(u);if(s)s.fountHp=(s.fountHp||0)+h}return h}
+/* the units a flowing fountain of their own heals (the page's chip) */
+function fountFor(u){return !!(G&&G.realm&&u&&u.kind!=='wall'&&u.owner>=0&&!u.machine&&G.players[u.owner]&&gemFount(G.players[u.owner]))}
+function fountSaid(){const R=REALM.fount;return RULES.FOUNT_TENTH?`${R.base}, and 1 more for every ${R.per} of its full health, rounded up (a unit of 23 HP heals ${R.base+Math.ceil(23/R.per)}); only ${R.struck} if it took damage since your last turn began`:String(REALM.heal)}
+function fountShort(){const R=REALM.fount;return RULES.FOUNT_TENTH?`${R.base} + 1 per ${R.per} full HP (${R.struck} if it was hurt since your last turn)`:String(REALM.heal)}
+function recallSaid(){return RULES.RECALL?'<b>Recall</b> (every unit of your own roster): the unit gives up its whole turn, neither moving nor acting. If nothing damages it before your next turn, it stands beside your Healing Fountain when that turn begins and may move and act at once. It arrives with the health it has: only the fountain heals it, round by round. Damage from an enemy, a monster or burning ground breaks it, and so does a chill or a frost mark laid on it meanwhile. Not the unit that carries a Crown Stone, not the King, no summoned units or statues, and nobody once your Keep has fallen.':''}
+if(RULES.FOUNT_TENTH&&FEATURES.fountain)FEATURES.fountain.text='The fountain of your base: at the start of your turn every unit of yours standing next to it heals '+fountSaid()+'. It runs dry when your Keep falls. Nobody can stand on the fountain itself.';
+ABIL.recall={name:'Recall',cost:0,cd:0,aim:'self',special:'recall',bot:'recall',aux:1,hits:'none',/* aux: it is every unit's, so it does not count as "the unit's ability" (ready marks, silence targets, cooldown delays); hits none: the bots do not count it as an attack */
+  desc:'The unit gives up its whole turn: it neither moves nor acts. If nothing damages it before your next turn, it stands beside your Healing Fountain when that turn begins, and may move and act at once. It arrives with the health it has: only the fountain heals it, round by round. Damage from an enemy, a monster or burning ground breaks the recall, and so does a chill or a frost mark laid on it meanwhile. Not for the unit that carries a Crown Stone, not for the King, not for summoned units or statues, and not once your Keep has fallen.'};
+/* the possessive in the log: the Iron Warband’s, the Stone Giants’ */
+function whoseName(n){return n+(/s$/.test(n)?'’':'’s')}
+function recallKind(u){return !!(u&&u.kind!=='wall'&&u.owner>=0&&u.st&&!u.summon&&!u.statue&&!u.egg&&!u.machine&&!u.behemoth&&!u.poss&&u.name!=='Archdemon'&&u.name!=='Time Wraith')}
+/* why a unit cannot start a recall now ('' = it can): the one test behind the list and the entry point, and the words under the button */
+function recallWhy(u){if(!RULES.RECALL||!G||!G.realm||!u||!alive(u)||!recallKind(u))return 'this unit cannot recall';
+  const p=G.players[u.owner];if(!p||!p.alive)return 'this unit cannot recall';
+  if(u.st.recall)return 'recalling: it stands at the fountain when your next turn begins, unless it is hurt first';
+  if(u.owner!==G.cur)return 'only in its own turn';
+  const f=gemFount(p);if(!f)return 'your Keep has fallen: the fountain is dry';
+  {const x=lootOf(u);if(x&&x.kind==='stone')return 'not while it carries a Crown Stone'}
+  if(u.king)return 'the King does not recall';
+  if(distUC(u,f[0],f[1])<=1)return 'it already stands beside the fountain';
+  if(u.st.frozen>0)return u.st.stun?'stunned':'frozen solid';
+  if(silenced(u))return 'silenced: no ability this turn';
+  if(u.moved||u.acted||u.atkd||u.mdist>0||u.ran===G.tok||u.abT===G.tok/* a free ability is an ability too */)return 'only before it moves or acts: it gives up its whole turn';
+  if(u.jointT===G.tok)return 'it has struck with the phalanx this turn: a recall takes the whole turn';
+  return ''}
+function recallTrack(u,what){if(SIM||!trk()||!u||u.owner<0||!G.players[u.owner])return;const e=tFx(G.players[u.owner].fac,u.name,'Recall ('+what+')');if(e)e.uses++;if(what==='landed'){const s=tStat(u);if(s)s.recalls=(s.recalls||0)+1}}
+function recallBreak(t,why){if(!t||!t.st||!t.st.recall)return;t.st.recall=0;if(SIM||!alive(t))return;fx(t,'recall cancelled: '+why,'#ff7a6a');if(t.owner>=0&&G.players[t.owner])addLog(t.owner,`The recall of the ${t.name} is cancelled: ${why}.`);recallTrack(t,'broken')}
+{const a0=abilsOf;abilsOf=function(u){const o=a0.apply(this,arguments);try{if(RULES.RECALL&&G&&G.realm&&o&&recallKind(u)&&!o.includes('recall'))return o.concat(['recall'])}catch(e){}return o}}
+{const c0=cdOf;cdOf=function(u,k){if(k==='recall')return 0;return c0.apply(this,arguments)}}
+{const s0=setCd;setCd=function(u,k,n){if(k==='recall')return;return s0.apply(this,arguments)}}
+{const c0=canAbil;canAbil=function(u,k){if(k==='recall'){try{return !recallWhy(u)}catch(e){return false}}if(RULES.RECALL&&u&&u.st&&u.st.recall)return false;return c0.apply(this,arguments)}}
+{const f0=useAbility;useAbility=function(u,k){if(RULES.RECALL&&u&&u.st&&u.st.recall)return;if(k==='recall'&&recallWhy(u))return;const r=f0.apply(this,arguments);recallSweep();return r}}
+/* a recall belongs to the player who cast it (st.recall = that seat + 1): a unit possessed or handed to another side meanwhile loses it (the reviewer: a possessed recalling host could do nothing, Step Out included) */
+function recallSweep(){if(!G||!G.units)return;for(const v of G.units)if(v.st&&v.st.recall&&(v.poss||v.st.recall!==v.owner+1||!recallKind(v)))recallBreak(v,'taken')}
+{const f0=oozeSwallow;oozeSwallow=function(u,t){if(t&&t.st&&t.st.recall)recallBreak(t,'swallowed');return f0.apply(this,arguments)}}
+{const f0=newUse;newUse=function(u,k,A,tgt,q,r,dest){if(A&&A.special==='recall'){u.st.recall=u.owner+1;u.moved=true;u.acted=true;
+    if(!SIM){fx(u,'recalling','#9fe8ff');vfx({k:'buff',at:[u.q,u.r],col:'#9fe8ff'});addLog(u.owner,`The ${u.name} begins its recall: if nothing hurts it before the ${whoseName(FAC[G.players[u.owner].fac].name)} next turn, it stands at their fountain.`);recallTrack(u,'cast')}return}
+  return f0.apply(this,arguments)}}
+{const f0=sonsCells;sonsCells=function(u,k){if(k==='recall')return [];return f0.apply(this,arguments)}}/* a giant's Recall breaks no ground: it is no deed of the Sons of the Earth */
+/* a recalling unit does nothing more: the lists and the entry points (an order or a horn could hand it a free walk or a free blow) */
+{const f0=moveOpts;moveOpts=function(u,ignoreState){if(RULES.RECALL&&!ignoreState&&u&&u.st&&u.st.recall)return new Map();return f0.apply(this,arguments)}}
+{const f0=doMove;doMove=function(u,o){if(RULES.RECALL&&u&&u.st&&u.st.recall)return;return f0.apply(this,arguments)}}
+{const f0=attackTargets;attackTargets=function(u){if(RULES.RECALL&&u&&u.st&&u.st.recall)return [];return f0.apply(this,arguments)}}
+{const f0=attack;attack=function(u,t){if(RULES.RECALL&&u&&u.st&&u.st.recall)return;return f0.apply(this,arguments)}}
+/* damage that is not its own side's: the fountain's "struck" stamp, and the end of a recall */
+{const h0=hurt;hurt=function(t,n,col,tick){const src=CUR_SRC,foe=!!(t&&t.st&&t.kind!=='wall'&&t.owner>=0&&!(src&&src.kind!=='wall'&&src.owner>=0&&tm(src.owner)===tm(t.owner)));const r=h0.apply(this,arguments);
+  if(foe&&r>0&&t.st){t.st.hit=1;if(t.st.recall)recallBreak(t,tick?'burned':src&&src.owner<0?'struck by a monster':'struck')/* the director, 30 Dec: a burn counts as a hit, and so does a monster's blow (ours, told to the owner) */}return r}}
+{const c0=chillT;chillT=function(t){const on=!!(t&&t.st&&t.st.recall);const r=c0.apply(this,arguments);if(on&&r!==false&&t.st.recall)recallBreak(t,'chilled');return r}}
+{const f0=frostMark;frostMark=function(src,t,n){const on=!!(t&&t.st&&t.st.recall),z=on?(t.st.fb||0):0,fz=on?(t.st.frozen||0):0;const r=f0.apply(this,arguments);if(on&&t.st.recall&&((t.st.fb||0)>z||(t.st.frozen||0)>fz))recallBreak(t,'marked by frost');return r}}
+/* the landing, at the start of the owner's turn and before everything the old beginTurn does */
+function recallLand(p){if(!RULES.RECALL||!G||!G.realm||!p||SIM)return 0;let n=0;
+  recallSweep();for(const u of G.units.slice()){if(u.owner!==p.id||!u.st||!u.st.recall)continue;u.st.recall=0;if(!alive(u))continue;
+    const f=p.alive?gemFount(p):null,x=lootOf(u),why=!f?'the fountain is dry':x&&x.kind==='stone'?'it carries a Crown Stone':u.king?'it wears the crown':u.st.frozen>0?'it is frozen':!recallKind(u)?'it cannot recall':'';
+    const c=why?null:distUC(u,f[0],f[1])<=1?[u.q,u.r,u.dir]:giftSpot(u,f[0],f[1]);
+    if(!c){fx(u,'recall lost','#ff7a6a');addLog(p.id,`The recall of the ${u.name} is lost: ${why||'no free hex is left near the fountain'}.`);recallTrack(u,'lost');continue}
+    const from=[u.q,u.r];delete u.anim;/* no walk: v342's stage would play one across the board */u.q=c[0];u.r=c[1];if(u.size===2)u.dir=c[2];frostWater(u);shapeLand(u);if(u.relq)sanctAll();n++;
+    fx(u,'recalled','#9fe8ff');/* first: it opens the landing's own scene (turnshow.js, stgRead) */vfx({k:'buff',at:from,col:'#9fe8ff'});vfx({k:'buff',at:[u.q,u.r],col:'#9fe8ff',cam:1,land:u.id/* online: the other devices show the landing by this (online.js, netLand) */});addLog(p.id,`The ${u.name} stands at the fountain of the ${FAC[p.fac].name}: its recall is done.`);recallTrack(u,'landed');braceCheck(u)}
+  return n}
+{const b0=beginTurn;beginTurn=function(){let p=null;try{if(G&&!G.over&&!G.phase&&!SIM){p=P(G.cur);recallLand(p)}}catch(e){if(typeof console!=='undefined')console.error(e)}
+  return b0.apply(this,arguments)}}
+/* bots: one plain rule */
+function recallBot(u,ctx){if(recallWhy(u))return 0;const f=gemFount(G.players[u.owner]);if(!f||u.hp*3>u.maxhp||distUC(u,f[0],f[1])<=REALM.recallFar)return 0;
+  const foes=((ctx&&ctx.foes)||G.units.filter(v=>v.kind!=='wall'&&tm(v.owner)!==tm(u.owner))).filter(v=>alive(v)&&!inert(v)&&v.at!=='none'&&v.monster!=='keep'&&v.monster!=='chest'&&v.monster!=='cracked'&&v.monster!=='crate');
+  if(G.units.some(v=>v.kind==='wall'&&(v.monster||v.beast)&&v.monster!=='keep'&&v.atk>0&&alive(v)&&distUU(u,v)<=3))return 0;/* monsters are walls to the bots' list of foes */
+  return threatened(u,foes)?0:8}
+NEW_BOT.add('recall');
+{const f0=newHeur;newHeur=function(u,k,q,r,ctx,dest){const A=ABIL[k];if(A&&A.bot==='recall'){try{return recallBot(u,ctx)}catch(e){return 0}}return f0.apply(this,arguments)}}
+/* THE TURN IS TOLD WHEN IT IS READY (31 Dec 2026, the outside reviewer's first finding): the old beginTurn called HOOKS.turn at its own end, but a dozen blocks after it still belong to the
+   turn's start (the Hailstorm, the pyre, the prayers, the Crown Stone's heal): online the board was sent before them and the player whose turn began could play on an unfinished one.
+   Now the hook waits for the outermost beginTurn (a side with nobody left passes the turn on inside it: still told once). */
+let TURN_DEEP=0,TURN_DUE=0;
+function turnReady(){if(TURN_DEEP>0&&!SIM)TURN_DUE=1;else HOOKS.turn()}
+{const b0=beginTurn;beginTurn=function(){if(SIM)return b0.apply(this,arguments);TURN_DEEP++;try{return b0.apply(this,arguments)}finally{TURN_DEEP--;if(!TURN_DEEP&&TURN_DUE){TURN_DUE=0;if(!G.over)HOOKS.turn()}}}}
 
-const BALANCE={"version":"v28","generated":"2026-09-30","modes":{"ffa":{"games":400,"armies":{"gnomes":{"winPct":37.4,"firstOutPct":23.9},"curse":{"winPct":25,"firstOutPct":20.6},"chrono":{"winPct":10.7,"firstOutPct":44},"mage":{"winPct":39.4,"firstOutPct":8.5},"arcane":{"winPct":17.3,"firstOutPct":15.3},"rift":{"winPct":16.1,"firstOutPct":23.2},"warband":{"winPct":24.8,"firstOutPct":13.7},"ice":{"winPct":13.2,"firstOutPct":17.2},"giants":{"winPct":34.9,"firstOutPct":12.8},"fire":{"winPct":27.2,"firstOutPct":10.1}}},"team":{"games":400,"armies":{"mage":{"winPct":58.2},"curse":{"winPct":48.2},"fire":{"winPct":58.5},"ice":{"winPct":42.4},"gnomes":{"winPct":68.0},"giants":{"winPct":57.7},"warband":{"winPct":62.6},"chrono":{"winPct":45.5},"arcane":{"winPct":18.0},"rift":{"winPct":41.8}}},"duel":{"games":400,"armies":{"rift":{"winPct":39.3},"chrono":{"winPct":27.0},"mage":{"winPct":51.2},"warband":{"winPct":80.2},"arcane":{"winPct":10.1},"giants":{"winPct":65.1},"ice":{"winPct":49.2},"curse":{"winPct":29.3},"fire":{"winPct":54.8},"gnomes":{"winPct":85.7}},"firstPct":55.5}}};const VERSION="v342 2026-12-31";
+const BALANCE={"version":"v28","generated":"2026-09-30","modes":{"ffa":{"games":400,"armies":{"gnomes":{"winPct":37.4,"firstOutPct":23.9},"curse":{"winPct":25,"firstOutPct":20.6},"chrono":{"winPct":10.7,"firstOutPct":44},"mage":{"winPct":39.4,"firstOutPct":8.5},"arcane":{"winPct":17.3,"firstOutPct":15.3},"rift":{"winPct":16.1,"firstOutPct":23.2},"warband":{"winPct":24.8,"firstOutPct":13.7},"ice":{"winPct":13.2,"firstOutPct":17.2},"giants":{"winPct":34.9,"firstOutPct":12.8},"fire":{"winPct":27.2,"firstOutPct":10.1}}},"team":{"games":400,"armies":{"mage":{"winPct":58.2},"curse":{"winPct":48.2},"fire":{"winPct":58.5},"ice":{"winPct":42.4},"gnomes":{"winPct":68.0},"giants":{"winPct":57.7},"warband":{"winPct":62.6},"chrono":{"winPct":45.5},"arcane":{"winPct":18.0},"rift":{"winPct":41.8}}},"duel":{"games":400,"armies":{"rift":{"winPct":39.3},"chrono":{"winPct":27.0},"mage":{"winPct":51.2},"warband":{"winPct":80.2},"arcane":{"winPct":10.1},"giants":{"winPct":65.1},"ice":{"winPct":49.2},"curse":{"winPct":29.3},"fire":{"winPct":54.8},"gnomes":{"winPct":85.7}},"firstPct":55.5}}};const VERSION="v343 2026-12-31";
 /* Hexmarch tabletop view: a tilted, rotatable board with standing miniatures, drawn on the 2D canvas.
    World units: hex radius 1, x = √3(q + r/2), z = 1.5r, y up. */
 let VIEW='3d';try{VIEW=localStorage.getItem('hexmarch.view')||'3d'}catch(e){}
@@ -11526,7 +11627,8 @@ function pumpVFX(now){
   // Announcements (v24): each new one goes to the banner queue (ui.js annQueue), on this device and on every other device in an online game
   if(G.annLog)for(const e of G.annLog)if(e.id>annSeen){annSeen=e.id;if(typeof annQueue==='function')annQueue(e)}
   if(!G.fxLog)return;
-  for(const ev of G.fxLog)if(ev.id>fxSeen){fxSeen=ev.id;if(ev.k==='thefall'){FALL_WAIT=5000;try{if(typeof introPlan==='function')FALL_WAIT=introPlan()}catch(x){}}const dl=(ev.k==='thefall'?FALL_WAIT:0)+(typeof fxDelay==='function'?fxDelay(ev,now):0);/* v216: what follows a staged ability (hits, deaths, souls) waits for its impact */ANIMS.push({ev,t0:now+dl});if(typeof glFx==='function')glFx(ev,now+dl);/* v141: the 3D counterpart */motionCue(ev,now+(window.ACAM_LAG||0));/* v117: figure motions run on the real clock, effects on the action camera's clock */
+  const LD=typeof netOnline==='function'&&netOnline()?[]:null;/* v343: online a recall's landing flash waits for the camera: online.js netLand plays it, once; the fountain's own flash on the same hex in the same instant is not a second one */
+  for(const ev of G.fxLog)if(ev.id>fxSeen){fxSeen=ev.id;if(LD&&ev.at&&(ev.land!=null||(ev.k==='buff'&&LD.includes(ev.at.join())))){if(ev.land!=null)LD.push(ev.at.join());continue}if(ev.k==='thefall'){FALL_WAIT=5000;try{if(typeof introPlan==='function')FALL_WAIT=introPlan()}catch(x){}}const dl=(ev.k==='thefall'?FALL_WAIT:0)+(typeof fxDelay==='function'?fxDelay(ev,now):0);/* v216: what follows a staged ability (hits, deaths, souls) waits for its impact */ANIMS.push({ev,t0:now+dl});if(typeof glFx==='function')glFx(ev,now+dl);/* v141: the 3D counterpart */motionCue(ev,now+(window.ACAM_LAG||0));/* v117: figure motions run on the real clock, effects on the action camera's clock */
     if(ev.k==='death'&&(ev.leader||ev.big))shakeUntil=now+320;
     if(ev.k==='thefall'&&typeof fitBoard==='function'){const preBuilt=fallPre();window.FALL_SKIP=0;window.FALL_HOLD=Date.now()+FALL_WAIT+4400;window.FALL_LAND=Date.now()+FALL_WAIT+4200*0.38;{const rd=()=>{try{if(typeof GL!=='undefined'&&GL)GL.sig='';if(typeof refresh==='function')refresh()}catch(x){}};if(!preBuilt)setTimeout(rd,30);/* v325: the curtain already had the standing city built */const rd2=()=>{if(fallPre()){setTimeout(rd2,Math.min(400,Math.max(30,window.FALL_LAND-Date.now()+40)));return}if(window.FALL_SKIP)return;/* v325: skipped: the land is already rebuilt */fallFlash(()=>{rd();try{requestAnimationFrame(()=>requestAnimationFrame(()=>{try{if(typeof fallImpactFx==='function'&&!window.FALL_SKIP)fallImpactFx(ev)}catch(x){}}))}catch(x){}})};setTimeout(rd2,FALL_WAIT+4200*0.38+40)}try{if(typeof glModel==='function'&&typeof FALL_BODY!=='undefined')glModel(FALL_BODY).catch(()=>{})}catch(x){}try{if(typeof glModel==='function'&&typeof MODELS!=='undefined'&&MODELS['Rift Beast']){const f=MODELS['Rift Beast'].file;glModel(typeof f==='function'?f():f).catch(()=>{})}}catch(x){}try{fitBoard()}catch(x){}setTimeout(()=>{try{fitBoard()}catch(x){}},150);setTimeout(()=>{try{if(G&&typeof frameArmy==='function'){const me=isHumanTurn()?G.cur:(G.players.find(p=>p.ctrl==='human')||{}).id;if(me!=null)frameArmy(me)}}catch(x){}},FALL_WAIT+4500)}// v100: the whole board for the Fall, then back to your army
     if(ev.k==='ult')playSound(ev.team?'team':'ult');if(ev.k==='relic')relicArrived(ev);if(ev.k==='well'){playSound('cast');if(ev.msg)toast(ev.msg,3200)}if(ev.k==='reveal')playSound('reveal');if(ev.k==='death')playSound(ev.leader?'leader':'death');
@@ -12056,26 +12158,39 @@ async function netStart(){
 }
 function netStampSeats(){if(!G)return;for(const p of G.players){p.uid=p.ctrl==='human'?(NET.seats[p.id]&&NET.seats[p.id].uid)||NET.game.host:null}}
 // Push the local state after this device changed it. One write at a time; bursts collapse into the latest state.
-function netPush(){
+/* v343 (the outside reviewer): Pause may be pressed by anyone, also in the instant another player ends his turn: two boards with the same number, and each device kept its own. A push that is only a pause or a
+   resume says so (pz); at the same number the board on which something was PLAYED wins on every device (netApply), and the one who pressed Pause puts his pause on it and sends it again. */
+function netPush(pause){
   if(!netOnline()||NET.applying||!G)return;
-  NET.dirty=true;if(NET.writing)return;
+  if(!pause)NET.real=true;NET.dirty=true;if(NET.writing)return;
   NET.writing=true;
   (async()=>{
-    while(NET.dirty){NET.dirty=false;NET.seq++;const body={seq:NET.seq,by:NET.me,at:Date.now(),state:exportState()};
+    while(NET.dirty){NET.dirty=false;NET.seq++;NET.pz=NET.real?0:1;NET.real=false;NET.by=NET.me;const body={seq:NET.seq,pz:NET.pz,by:NET.me,at:Date.now(),state:exportState()};
       try{await NET.db.doc(`games/${NET.code}/state/current`).set(body)}catch(e){NET.err='Sync failed: '+(e.message||e.code);toast('Could not sync the last move. It will retry with your next one.')}}
     NET.writing=false;
   })();
 }
+/* v343: online there is no stage (turnshow.js), so a recall's landing has its own way, on every device: the view goes to the hex, the word and the flash come as it arrives, and the view of
+   one's own army opens a moment later (then), unless the player has already taken the board in hand. The engine marks the landing's event with the unit's id (ev.land). */
+function netLands(from){return netOnline()&&G&&G.fxLog?G.fxLog.filter(e=>e.land!=null&&e.at&&e.id>from):[]}
+/* L = the landings' own events: the hex is the one written there (the unit may have walked on by then), and each is played here once (vfx.js leaves it to us online) */
+function netLand(L,then){
+  if(CAMF.on&&!CAMF.paused)camPanTo(L.map(e=>e.at),true);const code=NET.code;if(NET.landOff)NET.landOff();/* an older landing's way home is dropped */
+  setTimeout(()=>{if(!netOnline()||NET.code!==code||!G)return;for(const e of L){if(!((G.fxSeq||0)>=e.id))continue;/* another game began meanwhile */HOOKS.fx({q:e.at[0],r:e.at[1],size:1,dir:0},'recalled','#9fe8ff');const ev={k:'buff',at:e.at.slice(),col:'#9fe8ff'},t=performance.now();ANIMS.push({ev,t0:t});if(typeof glFx==='function')try{glFx(ev,t)}catch(x){}}},450);
+  if(!then)return;let took=false;const hand=()=>{took=true},K=['pointerdown','wheel','keydown'];for(const k of K)window.addEventListener(k,hand,true);
+  const t=setTimeout(()=>{NET.landOff();if(!took)then()},1900);NET.landOff=()=>{clearTimeout(t);NET.landOff=null;for(const k of K)window.removeEventListener(k,hand,true)}}
 function netApply(doc){
-  if(!doc||typeof doc.seq!=='number'||doc.seq<=NET.seq)return;
+  const tie=!!doc&&doc.seq===NET.seq&&!!NET.pz&&!doc.pz&&doc.by!==NET.me,again=tie&&NET.by===NET.me&&!!G/* my pause met a move of the same number: the move stands, my pause goes on top */;
+  if(!doc||typeof doc.seq!=='number'||(doc.seq<=NET.seq&&!tie))return;
   if(doc.by===NET.me&&NET.writing)return;
   let s;try{s=JSON.parse(doc.state)}catch(e){return}
   if(!s||!s.units||!s.players)return;
-  NET.seq=doc.seq;NET.lastChange=Date.now();
+  NET.seq=doc.seq;NET.pz=doc.pz?1:0;NET.by=doc.by;NET.lastChange=Date.now();if(again)s.paused=G.paused;
   const old=G,wasMine=old&&isHumanTurn();
   const keep=old?{sel:old.sel,inspect:old.inspect,view:old.cur}:null;
   if(old&&old.units){const pos=new Map(old.units.map(u=>[u.id,[u.q,u.r]]));const t=performance.now();
-    for(const u of s.units){const p=pos.get(u.id);if(p&&(p[0]!==u.q||p[1]!==u.r))u.anim={fq:p[0],fr:p[1],t0:t}}}
+    const lands=new Set((s.fxLog||[]).filter(e=>e.land!=null&&e.id>(old.fxSeq||0)).map(e=>e.land));/* v343: a recall is no walk: no slide across the board */
+    for(const u of s.units){if(lands.has(u.id))continue;const p=pos.get(u.id);if(p&&(p[0]!==u.q||p[1]!==u.r))u.anim={fq:p[0],fr:p[1],t0:t}}}
   const fresh=!old||old.v!==s.v||!old.fxLog||(s.fxLog&&s.fxLog.length&&old.fxLog.length&&s.fxLog[0].id<old.fxLog[0].id&&s.fxSeq<old.fxSeq);
   G=s;
   if(keep&&keep.view===G.cur){G.sel=keep.sel;G.inspect=keep.inspect}
@@ -12083,9 +12198,12 @@ function netApply(doc){
   else if(fresh)resetVFX(true);
   refresh();
   if(G.over){showOver();return}
-  if(isHumanTurn()&&!wasMine){toast('Your turn');if(CAM.follow)faceHome(G.cur);/* v266: what a local turn start does: the opening choice in round 1, the Informants' choice, the camera on your army */
-    const pid=G.cur;try{if(typeof openingShow==='function')setTimeout(()=>{try{openingShow(pid)}catch(e){}},300);if(typeof synPickShow==='function')setTimeout(()=>{try{synPickShow(pid)}catch(e){}},700);setTimeout(()=>{try{if(G&&G.cur===pid&&isHumanTurn())frameArmy(pid)}catch(e){}},150);if(typeof playSound==='function')playSound('turn')}catch(e){}}
+  const landed=old&&!fresh?netLands(old.fxSeq||0):[];NET.landSeen=G.fxSeq||0;
+  if(isHumanTurn()&&!wasMine){toast('Your turn');if(CAM.follow&&!landed.length)faceHome(G.cur);/* v266: what a local turn start does: the opening choice in round 1, the Informants' choice, the camera on your army */
+    const pid=G.cur;try{if(typeof openingShow==='function')setTimeout(()=>{try{openingShow(pid)}catch(e){}},300);if(typeof synPickShow==='function')setTimeout(()=>{try{synPickShow(pid)}catch(e){}},700);if(!landed.length)setTimeout(()=>{try{if(G&&G.cur===pid&&isHumanTurn())frameArmy(pid)}catch(e){}},150);if(typeof playSound==='function')playSound('turn')}catch(e){}}
   if(typeof camStep==='function'){if(old&&old.cur!==G.cur)camTurnStart();else camStep()}
+  if(again)netPush(1);
+  if(landed.length){const pid=G.cur;netLand(landed,isHumanTurn()&&!wasMine?()=>{if(G&&G.cur===pid&&isHumanTurn()){if(CAM.follow)faceHome(pid);frameArmy(pid)}}:null)}
   netKick();
 }
 // The host's device runs the bots. If the host is away, anyone can take over from the game panel.
@@ -12873,13 +12991,13 @@ HOOKS.turn=()=>{
     const fl=Object.keys(G.flagOwner||{}).filter(k=>{const [q,r]=k.split(',').map(Number);return isDoomed(q,r)}).length;
     toast(at.length?`The edge falls at the start of next round! Move off the red ring: ${at.join(', ')}.`:`The edge falls at the start of next round (the red ring)${fl?`: ${fl} flag${fl>1?'s':''} fall${fl>1?'':'s'} with it`:''}.`,at.length?6000:3500)}
   else if(n!=null&&G.round===n-1&&(G.cur===0||!G.players.slice(0,G.cur).some(p=>p.alive)))toast('Warning: the edge collapses next round')}
-  const p=P(G.cur);
-  if(isHumanTurn()&&CAM.follow)faceHome(p.id);
-  if(isHumanTurn()){const pid=G.cur;setTimeout(()=>{if(G&&G.cur===pid&&isHumanTurn())frameArmy(pid)},120);recapShow(pid);if(typeof synPickShow==='function')setTimeout(()=>{try{synPickShow(pid)}catch(e){}},700)}/* v181 the Informants' choice */
+  const p=P(G.cur),landed=typeof netLands==='function'?netLands(NET.landSeen||0):[];NET.landSeen=G.fxSeq||0;/* v343: online only (else the stage has shown it): a recall that landed as this turn began; its word waits for the camera (netLand) */if(landed.length)fxs=fxs.filter(f=>f.text!=='recalled');
+  if(isHumanTurn()&&CAM.follow&&!landed.length)faceHome(p.id);
+  if(isHumanTurn()){const pid=G.cur;if(!landed.length)setTimeout(()=>{if(G&&G.cur===pid&&isHumanTurn())frameArmy(pid)},120);recapShow(pid);if(typeof synPickShow==='function')setTimeout(()=>{try{synPickShow(pid)}catch(e){}},700)}/* v181 the Informants' choice */
   if(isHumanTurn()&&typeof openingShow==='function'){const pid=G.cur;setTimeout(()=>{try{openingShow(pid)}catch(e){}},200)}/* v122 the opening choice */
-  setTimeout(()=>{if(G&&screen==='game')camTurnStart()},130);
+  setTimeout(()=>{if(G&&screen==='game'){camTurnStart();if(landed.length){const pid=p.id;netLand(landed,isHumanTurn()?()=>{if(G&&G.cur===pid&&isHumanTurn()){if(CAM.follow)faceHome(pid);frameArmy(pid)}}:null)}}},130);
   netPush();
-  if(p.ctrl==='bot'){if(netRunsBots()){const t=G.tok;setTimeout(()=>botLoop(t),netOnline()?600:350)}}
+  if(p.ctrl==='bot'){if(netRunsBots()){const t=G.tok;setTimeout(()=>botLoop(t),netOnline()?(landed.length?1700:600):350)}}
   else if(netOnline()){if(isHumanTurn())toast('Your turn')}
   else if(G.players.filter(x=>x.ctrl==='human'&&x.alive).length>1)toast(`Player ${p.id+1}, ${FAC[p.fac].name}: your move`);
 };
@@ -12900,8 +13018,8 @@ function newGameUI(){
    the same settings, or a new setup. G.paused travels with the online state, so every device shows it; anyone may pause or resume, only the host
    (or the player on a local game) can start another game. */
 function pauseName(p){if(!netOnline()||!p||!p.uid)return '';if(p.uid===NET.me)return 'You';const s=Object.entries(NET.seats).find(([i,x])=>x&&x.uid===p.uid);return s?seatName(+s[0]):'A player'}
-function pauseGame(){if(!G||G.over||screen!=='game'||G.paused)return;G.paused={uid:netOnline()?NET.me:null,at:Date.now()};camStop();netPush();showPause()}
-function resumeGame(){if(!G||!G.paused)return;G.paused=null;$('#overlay').hidden=true;$('#overlay').dataset.kind='';netPush();refresh();if(netOnline())netKick();else if(P(G.cur).ctrl==='bot'){const t=++G.tok;setTimeout(()=>botLoop(t),200)}}
+function pauseGame(){if(!G||G.over||screen!=='game'||G.paused)return;G.paused={uid:netOnline()?NET.me:null,at:Date.now()};camStop();netPush(1);showPause()}
+function resumeGame(){if(!G||!G.paused)return;G.paused=null;$('#overlay').hidden=true;$('#overlay').dataset.kind='';netPush(1);refresh();if(netOnline())netKick();else if(P(G.cur).ctrl==='bot'){const t=++G.tok;setTimeout(()=>botLoop(t),200)}}
 function showPause(){
   const o=$('#overlay');const host=!netOnline()||netIsHost();
   o.dataset.kind='pause';
@@ -13371,7 +13489,7 @@ function renderDock(){
     bar.innerHTML=`<div class="ab-sub">${human?`<b>Your turn.</b>${apFree()?'':` ${G.ap} AP left.`} Tap a unit, or press Next to cycle through units that can still act.`:(p.ctrl==='bot'?'A bot is playing.':'Waiting for Player '+(p.id+1)+'.')+' Tap any unit to see what it does.'}</div>${human?`<div class="ab-btns"><button class="abtn next" id="abNext">Next unit ▸<small>${readyUnits().length} can still act</small></button></div>`:''}`;const nb=$('#abNext');if(nb)nb.onclick=nextUnit;return}
   const F=facOf(u),pct=Math.max(0,u.hp/u.maxhp),ab=abState(u),A=u.ability?ABIL[u.ability]:null,AM=G.amode?ABIL[G.amode]:null;
   const head=`<div class="ab-head">${uIcon(u,38)}<div style="min-width:0;flex:1"><div class="ab-name" style="color:${F.color}">${u.name}${u.leader?' ♚':''}</div>
-    <div class="ab-sub">${(()=>{const x=xpOf(u);return x?`<b style="color:#ffd766">Lv ${x.lv} · ${fmt(x.xp)}/${x.hi} XP</b> · `:''})()}${fmt(u.hp)}/${u.maxhp} HP · ATK ${shownAtk(u)} · DEF ${effDef(u)} · move ${u.mt==='knight'?'jump':effMov(u)} · ${u.at==='none'||u.relq?'no attack':ATTACKS[u.at].label.toLowerCase()+' '+effRng(u)}${u.book?(()=>{const st=abState(u);return ` · <b style="color:${st.ready?'#ffd766':'#ffb3b3'}">Spellbook (${u.book.length} spells, one shared rest): ${st.text}</b>`})():abilsOf(u).map(k=>{const st=abState(u,k);return ` · <b style="color:${st.ready?'#ffd766':'#ffb3b3'}">${ABIL[k].name}: ${st.text}</b>`}).join('')}${u.statue?` · <b style="color:#cfd3dc">Stone Sleep ${summonBadge(u)} AP</b>`:''}</div></div>
+    <div class="ab-sub">${(()=>{const x=xpOf(u);return x?`<b style="color:#ffd766">Lv ${x.lv} · ${fmt(x.xp)}/${x.hi} XP</b> · `:''})()}${fmt(u.hp)}/${u.maxhp} HP · ATK ${shownAtk(u)} · DEF ${effDef(u)} · move ${u.mt==='knight'?'jump':effMov(u)} · ${u.at==='none'||u.relq?'no attack':ATTACKS[u.at].label.toLowerCase()+' '+effRng(u)}${u.book?(()=>{const st=abState(u);return ` · <b style="color:${st.ready?'#ffd766':'#ffb3b3'}">Spellbook (${u.book.length} spells, one shared rest): ${st.text}</b>`})():abilsOf(u).filter(k=>k!=='recall'/* v343: every unit's; its button says its state */).map(k=>{const st=abState(u,k);return ` · <b style="color:${st.ready?'#ffd766':'#ffb3b3'}">${ABIL[k].name}: ${st.text}</b>`}).join('')}${u.statue?` · <b style="color:#cfd3dc">Stone Sleep ${summonBadge(u)} AP</b>`:''}</div></div>
     <div class="ab-hp"><i style="width:${pct*100}%;background:${hpCol(pct)}"></i></div><div class="ab-hbtns"><button class="hbtn" id="abInfo" title="Full card">ⓘ Card</button><button class="hbtn" id="abX" aria-label="Close">✕</button></div></div>${statusChips(u,false)}`;
   const mine=human&&sel&&u===sel&&u.owner===G.cur;
   if(!mine){bar.innerHTML=head;wireDock();return}
@@ -13407,7 +13525,7 @@ function renderDock(){
       else if(truce()&&hostileAbil(A))abSub='truce in round 1';
       else if(G.ap<cost){abCls='noap';abSub=`needs ${cost} AP, you have ${G.ap}`}
       else if(canAbil(u,k)){abCls='go ready';abSub=A.special==='order'?(()=>{const n=orderGroup(u).length;return `free · reaches ${n} unit${n===1?'':'s'}${otherBrother(u)?'':' (the whole army)'}`})():'ready: tap to aim'}/* v166: an order says how far it reaches right now */
-      else abSub=A.special==='order'?'one order a turn: already given':A.special==='build'&&machineCount(u.owner)>=machineCap(u.owner)?`workshop full: at most ${machineCap(u.owner)}`:A.special==='march'?'nobody can step':A.special==='rally'?'no comrade within 2':A.special==='surge'?'no resting mage within 3':A.special==='dismantle'?'no machine of yours within 4':A.special==='offer'?(u.st&&u.st.offer?'the stone is being offered':'only beside your own Healing Fountain'):'no target in reach';
+      else abSub=A.special==='order'?'one order a turn: already given':A.special==='build'&&machineCount(u.owner)>=machineCap(u.owner)?`workshop full: at most ${machineCap(u.owner)}`:A.special==='march'?'nobody can step':A.special==='rally'?'no comrade within 2':A.special==='surge'?'no resting mage within 3':A.special==='dismantle'?'no machine of yours within 4':A.special==='offer'?(u.st&&u.st.offer?'the stone is being offered':'only beside your own Healing Fountain'):A.special==='recall'&&typeof recallWhy==='function'?(recallWhy(u)||'no target in reach'):'no target in reach';
       return abBtn(abCls,id,abIc,`${A.name} · ${cost} AP`,abSub,abDescOf(k),!canAbil(u,k))};
     btns=abBtn(u.moved&&!(u.freeMove>0)?'used':moves?'mv':'used',null,'➤',u.freeMove>0?'Move · free':'Move · 1 AP',u.moved&&!(u.freeMove>0)?'already moved':moves?moves+' spot'+(moves>1?'s':'')+': tap a dot':G.ap<1?'no AP left':'no room to move',mvDesc,true)+
       (u.machine&&u.at==='none'?abBtn('atk used',null,'⚙','Fires on its own','at the start of your turn',atkDesc,true):abBtn('atk'+(tg.length?' ready':u.acted?' used':' used'),'abAtk','⚔',`Attack · ${atkCost(u)?atkCost(u)+' AP':'free'}`,u.acted&&!(u.freeAtk>0)?'already acted':tg.length?tg.length+' target'+(tg.length>1?'s':'')+' below':truce()?'truce in round 1':G.ap<atkCost(u)?`needs ${atkCost(u)} AP, you have ${G.ap}`:'nothing in reach',atkDesc,!tg.length))+
@@ -13786,7 +13904,7 @@ function storyRules(){/* v170 (owner 10 Nov 2026: "make sure the rules are updat
   <li><b>The King</b> (${kingBuff()}, plus the crown) scores 1 point at each of your turns on the Throne. ${RULES.CROWN_POT?`Each King’s first ${REALM.potMax} points sit <b>in the crown</b> (the ♛ number next to the score); every point after that is safe for good. Kill the King: ${REALM.kingPts} points, and the King’s side loses what its crown held.`:`Kill the King: ${REALM.kingPts} points.`} The crown stays on the Throne ${RULES.STONE_STAY?'(with the stone from the Beast’s belly) ':'with its stones '}for the next unit that sits there.</li>
   ${RULES.OLD_GOD?`<li><b>The Old God</b> wakes when the Beast dies, beside the first King’s portal, and walks to him. Within 3 of the King it heals him ${REALM.godHeal} at the start of his turn, and every ${REALM.godEvery} rounds it roars ${REALM.godRoar} ignoring DEF at his enemies within 3. Kill it: ${M.oldgod.pts} points; it never returns.</li>`:''}</ul>
   <h3>The land</h3><ul>
-  <li><b>Your base.</b> The <b>Keep</b> stands in the middle (${REALM.keep.hp} HP, ${REALM.keep.def} DEF; it never strikes, and your own units cannot touch it). Razing an enemy Keep scores ${REALM.keep.pts} points${RULES.STONE_STORE?', its stored stones fall out,':''} and that army’s Fountain and supplies stop. The <b>Healing Fountain</b> beside it heals every unit of yours next to it ${REALM.heal} at the start of your turn.</li>
+  <li><b>Your base.</b> The <b>Keep</b> stands in the middle (${REALM.keep.hp} HP, ${REALM.keep.def} DEF; it never strikes, and your own units cannot touch it). Razing an enemy Keep scores ${REALM.keep.pts} points${RULES.STONE_STORE?', its stored stones fall out,':''} and that army’s Fountain and supplies stop. The <b>Healing Fountain</b> beside it heals every unit of yours next to it ${fountSaid()} at the start of your turn. ${recallSaid()}</li>
   <li><b>The supply wagon.</b> Once your reserve is empty (every unit called), the Keep sends a wagon: at the start of each of your turns it rolls ${REALM.wagon.speed} hexes toward your unit ${wagonWho()}, and that unit takes it when it arrives. An enemy that steps on it destroys it; the next one leaves ${REALM.wagon.load} rounds later. Each army gets its own supply (see its card).</li>
   <li><b>Camps</b> (tap any monster to read what it does and what you get). ${RULES.SMALL_CAMPS||typeof gemRulesText!=='function'?`<b>Valley Camps</b>, two near each base (${M.brute.hp} HP): ${RULES.CAMP_ENGINE?`the killing blow feeds your army’s own engine (${campRewardList()}), and the camp becomes yours:`:`the unit that lands the killing blow gains +${REALM.t1Hp} max HP and +${REALM.t1Atk} ATK for good, and the camp becomes yours:`} you may call units next to it, and your units within 3 heal there. `:gemRulesText()+' '}${RULES.SMALL_CAMPS&&RULES.FLAG_GATE?'<b>Your camps and your base are linked:</b> a unit that has not moved and stands on or next to one of your camps, or in your base, may use its move to step out next to any other camp you hold, or in your base. ':''} ${RULES.CITY_FOUNT?`<b>Healing Fountains</b>: two stand against the city wall, left and right, where the side roads meet: any unit next to one heals ${REALM.cityFount.heal} at the start of its own turn, whoever it belongs to.`:RULES.CITY_SPRING?`<b>Healing Springs</b>: two stand against the city wall that is still standing, left and right, where the side roads meet, each guarded by a <b>Spring Warden</b> (${M.warden.hp} HP). ${REALM.phase2.warden?`It pays twice: the army whose hit brings it to half HP heals every one of its units ${REALM.springHeal} at once, and the army that lands the killing blow takes the Spring as its spawn site${RULES.CAMP_CALL?' and may call one more unit at once':''}.`:`Its killing blow heals your whole army ${REALM.springHeal}, and the Spring becomes your spawn site.`}`:`<b>Healing Springs</b> (${M.warden.hp} HP): your whole army heals ${REALM.springHeal}.`} ${RULES.COW?`A <b>Drake Hoard</b>, the gold and gems the Drake dragged out of the old mine, lies in front of each Drake lair. It cannot be attacked. End your turn with a unit beside it that has not attacked or cast: if no enemy hits that unit, you take one reward at the start of your next turn. It holds ${REALM.cow.milk}: your army’s own supplies, and the last one is ${REALM.cow.pts} point. A hit interrupts, and what is left stays for whoever comes next. ${hoardWakeText()}`:''} <b>Elder Drakes</b> sleep until ${RULES.COW&&RULES.HOARD_WAKE?'their Hoard is emptied, or until round '+REALM.drakeAt+' if nobody empties it':'round '+REALM.drakeAt} (${M.drake.hp} HP): ${M.drake.pts} points${RULES.HELD_LAIRS?', the army that kills one holds its lair ('+REALM.held.pts+' more points for as long as it holds it)':''} and ${giftWord(0)}.${RULES.MINE&&typeof mineText==='function'?' '+mineText():''} The bigger camps fight in two phases: at half HP they enrage, and half the reward is paid at once. ${monsterChaseText()}</li>
   <li><b>In the clearings:</b> a <b>Rift Totem</b> (step on it: +${REALM.desire.totemCharge} Ultimate charge, once), a <b>Ruin Chest</b> (${M.chest.hp} HP, it never strikes: the last blow takes a relic${RULES.QUARTER_FLAG?', and its ruins become your army’s spawn site':''}) and <b>cracked walls</b> (${REALM.desire.crackHp} HP: break one and the shortcut opens for everyone).</li>
@@ -13795,7 +13913,7 @@ function storyRules(){/* v170 (owner 10 Nov 2026: "make sure the rules are updat
 function realmRules(){if(typeof STORY==='function'&&RULES.STORY2)return storyRules();return `<h3>The Realm (test board)</h3><ul>
   <li><b>One move, one action.</b> Every unit may move once and act once (attack or ability) each turn. Abilities rest after use.</li>
   <li><b>Your army grows.</b> You start with your Leader and ${REALM.start} units. Once per turn, tap a unit in the reserve bar (above the board) to call it into your base; if you forget, the first one comes at the end of your turn. The fallen are gone for good.</li>
-  <li><b>Home valley and the Healing Fountain.</b> Your base sits in a corner valley ringed by broken mountains. The fountain stands just outside the keep, on the road to the centre (nobody can stand on it): every unit of yours next to it heals ${REALM.heal} at the start of your turn. ${RULES.SMALL_CAMPS?`Two Valley Camps live there (tier 1): the unit that lands the killing blow gains +${REALM.t1Hp} max HP and +${REALM.t1Atk} ATK for good, so choose who strikes last, and the camp becomes your <b>spawn site</b>. Camps never come back.`:''}${RULES.GEM_HEAL&&typeof gemOfferText==='function'?' '+gemOfferText():''}</li>
+  <li><b>Home valley and the Healing Fountain.</b> Your base sits in a corner valley ringed by broken mountains. The fountain stands just outside the keep, on the road to the centre (nobody can stand on it): every unit of yours next to it heals ${fountSaid()} at the start of your turn. ${recallSaid()} ${RULES.SMALL_CAMPS?`Two Valley Camps live there (tier 1): the unit that lands the killing blow gains +${REALM.t1Hp} max HP and +${REALM.t1Atk} ATK for good, so choose who strikes last, and the camp becomes your <b>spawn site</b>. Camps never come back.`:''}${RULES.GEM_HEAL&&typeof gemOfferText==='function'?' '+gemOfferText():''}</li>
   <li><b>Spawn sites.</b> ${RULES.SMALL_CAMPS?'A cleared tier-1 or tier-2 camp is yours':'A Healing Spring whose Warden you kill is yours'}${RULES.QUARTER_FLAG&&typeof qflagText==='function'?'. '+qflagText()+' W':': w'}hen you call a unit you may put it next to any spawn site you own.${typeof gateText==='function'?gateText():''} A site stays yours until an enemy unit stands on it: then it is theirs, to call units and to step there from their own base.</li>
   <li><b>The edges.</b> In the middle of each edge waits a tier-2 lair shared by two bases: the <b>Healing Spring</b> (left and right: its killing blow heals every unit of your army ${REALM.springHeal}). Ancient Ruins near the edges hold a chest with a relic.</li>
   <li><b>The wasteland.</b> Two <b>Ogre Lairs</b> (tier 2) stand north and south of the Heart, close to the city: the unit that lands the killing blow gains +${REALM.ogreAtk} ATK for good and the lair becomes a spawn site right by the centre, worth fighting over. Two <b>Elder Drakes</b> (tier 3) wait at the top and bottom edges of the map: their killing blow scores ${REALM_MON.drake.pts} points and gives ${giftWord(2)}. Four <b>levers</b> stand out there too: a unit standing on one pulls it for its side, and once levers of two different sides are pulled a trap door opens and the <b>Wanderer</b> (${REALM.wanderHp} HP, roams 3 hexes a round) runs out; its killing blow scores ${REALM.wanderPts}. You choose when to wake it.</li>
@@ -13991,7 +14109,7 @@ function showQuickRealm(){const o=$('#overlay'),M=REALM_MON,row=(a,b)=>`<tr><th>
   ${row('King',kingBuff()+' · '+(RULES.CROWN_LADDER?(RULES.STONE_SITES?'his whole army climbs one rung per Crown Stone his side holds (and the belly stone in the crown): ':(RULES.STONE_STAY?'his whole army climbs one rung per Crown Stone his units carry (and the belly stone in the crown): ':'his whole army climbs one rung per Crown Stone in the crown: '))+CROWN_RUNGS.map(x=>x.n+': '+x.t).join(' · '):'+1 ATK and +1 max HP per Crown Stone in the crown')+' · 1 point a turn on the Throne'+(RULES.CROWN_POT?' · his first '+REALM.potMax+' points sit in the crown: killing him takes them from his side':''))}
   ${RULES.OLD_GOD?row('Old God','Wakes when the Beast dies · heals the King '+REALM.godHeal+' within 3 · roars '+REALM.godRoar+' at his enemies every '+REALM.godEvery+' rounds · '+M.oldgod.pts+' points'):''}
   ${typeof heldQuickRows==='function'?heldQuickRows():''}
-  ${row('Your base','Keep '+REALM.keep.hp+' HP, '+REALM.keep.def+' DEF'+(RULES.STONE_STORE?', stores your Crown Stones':', the spawns march on it')+' · Healing Fountain: units next to it heal '+REALM.heal+(RULES.GEM_HEAL?' · a Crown Stone offered there (the carrier’s action, beside the fountain; an enemy hit breaks it) heals your whole army to full at your next turn, and the stone is spent':'')+' · supply wagon once the reserve is empty (rolls '+REALM.wagon.speed+' hexes a turn to your unit; the next one '+REALM.wagon.load+' rounds later)')}
+  ${row('Your base','Keep '+REALM.keep.hp+' HP, '+REALM.keep.def+' DEF'+(RULES.STONE_STORE?', stores your Crown Stones':', the spawns march on it')+' · Healing Fountain: units next to it heal '+fountShort()+(RULES.RECALL?' · Recall: a unit gives up its whole turn and, if nothing damages it before your next turn, stands beside your fountain (not a Crown Stone’s carrier, the King, summoned units or statues; not once your Keep has fallen)':'')+(RULES.GEM_HEAL?' · a Crown Stone offered there (the carrier’s action, beside the fountain; an enemy hit breaks it) heals your whole army to full at your next turn, and the stone is spent':'')+' · supply wagon once the reserve is empty (rolls '+REALM.wagon.speed+' hexes a turn to your unit; the next one '+REALM.wagon.load+' rounds later)')}
   ${RULES.STONE_SITES?(RULES.HELD_STONES?row('Crown Stones','4, rooted between the bases · to take one: your unit on it at the start of your turn, no enemy next to it · worth '+REALM.held.pts+' points while you hold it, they move to whoever takes it · they lift the King’s crown'):row('Crown Stones','4, rooted between the bases · stand on one: it is yours until an enemy does · alone on it at the start of '+REALM.sites.hold+' of your turns in a row: '+REALM.sites.pts+' point, then it rests '+REALM.sites.rest+' rounds · they lift the King’s crown')):''}
   ${row('Camps',(RULES.GEM_GUARD&&!RULES.SMALL_CAMPS?'Rift Guardian '+M.gemguard.hp+' HP, '+M.gemguard.def+' DEF, one on each Crown Stone: it walks '+REALM.gem.mov+' a round after the last unit that hit it (up to '+REALM.gem.leash+' hexes from the stone) and hunts whoever carries its stone; the killing blow feeds your army’s engine twice ('+campRewardList()+'), +'+REALM.gem.charge+' charge and one more call · ':'Valley Camp '+M.brute.hp+' HP, two by each base: '+(RULES.CAMP_ENGINE?'feeds your army’s engine ('+campRewardList()+')':'killer +'+REALM.t1Hp+' max HP +'+REALM.t1Atk+' ATK')+', the camp is yours (call units there, heal nearby) · ')+(RULES.CITY_FOUNT?'Healing Fountain by the city wall: anyone next to it heals '+REALM.cityFount.heal:'Spring Warden '+(RULES.CITY_SPRING?'against the city wall, ':'')+M.warden.hp+' HP: '+(REALM.phase2.warden?'the army whose hit brings it to half HP heals '+REALM.springHeal+' on every unit, the killing blow takes the Spring as a spawn site'+(RULES.CAMP_CALL?' and gives one more call':''):'the killing blow heals your army '+REALM.springHeal+' and takes the Spring as a spawn site'))+(RULES.COW?' · Drake Hoard: end a turn beside it without acting, one reward a turn ('+REALM.cow.milk+', the last is '+REALM.cow.pts+' point), a hit interrupts':'')+' · Elder Drake '+M.drake.hp+' HP, awake '+(RULES.COW&&RULES.HOARD_WAKE?'when its Hoard is emptied, or from round '+REALM.drakeAt:'from round '+REALM.drakeAt)+': '+M.drake.pts+' points'+(RULES.HELD_LAIRS?', your army holds its lair ('+REALM.held.pts+' more while you hold it)':'')+' and '+(RULES.GIFT_PICK?'a fallen unit of your choice rises where it fell (never the Leader)':'a fallen unit back')+' · big camps enrage at half HP')}
   ${row('Clearings','Rift Totem: +'+REALM.desire.totemCharge+' charge, once · Ruin Chest: the last blow takes a relic'+(RULES.QUARTER_FLAG?' and its ruins as a spawn site':'')+' · cracked wall '+REALM.desire.crackHp+' HP: break it for a shortcut')}
@@ -14007,7 +14125,7 @@ function showQuick(){if(realmNow()){showQuickRealm();return}
   const o=$('#overlay');const AP_RE=/(^|[^A-Za-z_])AP([^A-Za-z_]|$)/;const row=(a,b)=>realmNow()&&AP_RE.test(a+' '+b)?'':`<tr><th>${a}</th><td>${b}</td></tr>`;/* v169: no AP rows on the Realm */
   o.innerHTML=`<div class="modal quick"><h2>Quick reference</h2>
   <table class="qr"><tbody>
-  ${G&&G.realm?row('The Realm',`Every unit moves once and acts once · run ${REALM.run} hexes further instead of acting (free abilities still work) · call 1 unit ${RULES.CALL_EVERY>1?'every second round, and 1 more for every camp you take,':'a turn,'} to your base or a spawn site you own · fallen units are gone · heal ${REALM.heal} a turn in your valley · camps: Valley Camp (+${REALM.t1Hp} HP, +${REALM.t1Atk} ATK to the killer, spawn site), Healing Spring (army heals ${REALM.springHeal}, spawn site), Ogre (+${REALM.ogreAtk} ATK to the killer, spawn site), Ruin (a relic${RULES.QUARTER_FLAG?', spawn site':''}) · points only from: King 1 a turn, Drake ${REALM_MON.drake.pts} (and ${RULES.GIFT_PICK?'a fallen unit of your choice rises where it fell, never the Leader':'a fallen unit returns'}), Wanderer ${REALM.wanderPts} (2 levers of 2 sides wake it), Rift Beast ${RULES.BEAST_PTS} · first to ${REALM.target} · no armour +1 move, 2+ DEF −1 move · close hits +1, far hits −1`):''}
+  ${G&&G.realm?row('The Realm',`Every unit moves once and acts once · run ${REALM.run} hexes further instead of acting (free abilities still work) · call 1 unit ${RULES.CALL_EVERY>1?'every second round, and 1 more for every camp you take,':'a turn,'} to your base or a spawn site you own · fallen units are gone · heal ${fountShort()} a turn beside your Healing Fountain · camps: Valley Camp (+${REALM.t1Hp} HP, +${REALM.t1Atk} ATK to the killer, spawn site), Healing Spring (army heals ${REALM.springHeal}, spawn site), Ogre (+${REALM.ogreAtk} ATK to the killer, spawn site), Ruin (a relic${RULES.QUARTER_FLAG?', spawn site':''}) · points only from: King 1 a turn, Drake ${REALM_MON.drake.pts} (and ${RULES.GIFT_PICK?'a fallen unit of your choice rises where it fell, never the Leader':'a fallen unit returns'}), Wanderer ${REALM.wanderPts} (2 levers of 2 sides wake it), Rift Beast ${RULES.BEAST_PTS} · first to ${REALM.target} · no armour +1 move, 2+ DEF −1 move · close hits +1, far hits −1`):''}
   ${row('Three acts',`Round ${RULES.FLAG_FROM}: flags score · round ${RULES.SPRING_AT}: the Wellspring rises on the outer ring · round ${RULES.CENTRE_FROM}: the wall around the Heart falls and the Rift Beast breaks out beside the Heart · then the Collapse closes the board, slower as it goes`)}
   ${row('AP per turn',`${RULES.BASE_AP} base · +${RULES.LEADER_AP} Leader alive (+${RULES.LEADERLESS_AP} without) · +1 Wellspring · +1 Sand of Ages · max ${RULES.AP_CAP}`)}
   ${row('Costs','Move 1 · Attack 2 · Ability 0–3 · Ultimate '+RULES.ULT_COST+' (team '+RULES.TEAM_ULT_COST+') · gnome machines fire for free for 1 damage, and may attack at full strength once for 2 AP')}
@@ -15227,10 +15345,10 @@ function uxNowBox(u){if(!G||!u||u.kind==='wall'||u.owner<0||!G.players[u.owner]|
       const tg=attackTargets(u);if(u.acted&&!(u.freeAtk>0))L.push('<li class="no">⚔ Already acted.</li>');
       else if(tg.length){const b=tg.map(t=>({t,d:RULES.SHELL&&t.st&&t.st.shell>0?0:basicDmg(u,t)+(typeof phalanxJoin==='function'?phalanxJoin(u,t):0)}))/* v183 a closed Shell */.sort((a,b)=>(b.d>=b.t.hp)-(a.d>=a.t.hp)||b.d-a.d)[0];L.push(`<li class="go">⚔ Can attack ${tg.length} enem${tg.length>1?'ies':'y'}: best ${b.t.name}, hit for ${b.d}${b.d>=b.t.hp?' (KILL)':''}.</li>`)}
       else L.push(`<li class="no">⚔ Nobody in reach (${ATTACKS[u.at].label.toLowerCase()} ${rg}).</li>`);
-      for(const k of abilsOf(u)){const A=ABIL[k],cd=cdOf(u,k);if(cd>0)L.push(`<li class="no">✦ ${A.name} rests ${cd} more turn${cd>1?'s':''}.</li>`);else if(canAbil(u,k))L.push(`<li class="go">✦ <b>${A.name} ready:</b> ${uxShort(A)}</li>`);else L.push(`<li class="no">✦ ${A.name}: ${u.acted?'already acted':'no target in reach'}.</li>`)}}
+      for(const k of abilsOf(u)){const A=ABIL[k],cd=cdOf(u,k);if(cd>0)L.push(`<li class="no">✦ ${A.name} rests ${cd} more turn${cd>1?'s':''}.</li>`);else if(canAbil(u,k))L.push(`<li class="go">✦ <b>${A.name} ready:</b> ${uxShort(A)}</li>`);else L.push(`<li class="no">✦ ${A.name}: ${k==='recall'&&typeof recallWhy==='function'&&recallWhy(u)?recallWhy(u):u.acted?'already acted':'no target in reach'}.</li>`)}}
     return `<div class="uxnow"><div class="label">Right now</div><ul>${L.join('')}</ul></div>`}
   L.push(`<li>➤ Moves ${mv}.</li><li>⚔ ${ATTACKS[u.at].label} attack, reach ${rg}, ${shownAtk(u)} ATK.</li>`);
-  for(const k of abilsOf(u)){const A=ABIL[k],cd=cdOf(u,k);L.push(cd>0?`<li class="no">✦ ${A.name} rests ${cd} more turn${cd>1?'s':''}.</li>`:`<li class="go">✦ <b>${A.name} ready:</b> ${uxShort(A)}</li>`)}
+  for(const k of abilsOf(u)){if(k==='recall')continue;/* v343: said on its own turn only, where the page knows whether it can */const A=ABIL[k],cd=cdOf(u,k);L.push(cd>0?`<li class="no">✦ ${A.name} rests ${cd} more turn${cd>1?'s':''}.</li>`:`<li class="go">✦ <b>${A.name} ready:</b> ${uxShort(A)}</li>`)}
   return `<div class="uxnow"><div class="label">On its next turn</div><ul>${L.join('')}</ul></div>`}
 
 /* ---------- 5. action buttons beside the selected unit ---------- */
@@ -15777,6 +15895,11 @@ function giftDraw(now){const p=giftOpen();if(!p||window.INTRO_ON)return;const os
   os.forEach((x,n)=>{if(os.findIndex(y=>y.q===x.q&&y.r===x.r)!==n)return;ctx.save();if(VIEW==='3d')polyPath(hexTop(...world(x.q,x.r),0.9,0.03));else hexPath(...px(x.q,x.r),SZ*0.9);ctx.lineJoin='round';ctx.lineWidth=4.5;ctx.strokeStyle='rgba(6,10,18,.85)';ctx.stroke();ctx.lineWidth=2.4;ctx.strokeStyle='#ffd766';ctx.stroke();ctx.restore();
     const [a,b]=VIEW==='3d'?proj(...world(x.q,x.r),0.2):px(x.q,x.r);uxPill(a,b,at[x.q+','+x.r],'#ffd766','#1a1206',fs)})}
 {const f0=sitesDraw;sitesDraw=function(now){f0.apply(this,arguments);try{giftDraw(now)}catch(e){}}}
+/* ===== v343 THE FOUNTAIN'S NUMBER AND THE RECALL on the page (owner 30 Dec 2026): the chip "Healing Fountain: +N a round" on a unit that is hurt or stands beside its own fountain, and the chip of a unit that is recalling ===== */
+{const u0=unitStatuses;unitStatuses=function(u){const o=u0(u);try{if(u&&o&&o.push&&G&&G.realm&&typeof fountFor==='function'){
+    if(RULES.RECALL&&u.st&&u.st.recall)o.push({k:'recall',ic:'\u21BA',nm:'Recalling',n:null,col:'#9fe8ff',good:1,tip:'it gave up its turn: when its side\u2019s next turn begins it stands beside its Healing Fountain. Damage from an enemy, a monster or burning ground breaks the recall, and so does a chill or a frost mark laid on it meanwhile.'});
+    if(RULES.FOUNT_TENTH&&fountFor(u)){const f=gemFount(G.players[u.owner]),near=distUC(u,f[0],f[1])<=1;if(near||u.hp<u.maxhp||(u.st&&u.st.recall)){const hit=fountStruck(u),full=fountFull(u),R=REALM.fount;
+      o.push({k:'fount',ic:'\u26F2',nm:hit?`Healing Fountain: +${R.struck} (it was hurt), then +${full} a round`:`Healing Fountain: +${full} a round`,n:null,col:'#5fd68e',good:1,tip:`beside its own Healing Fountain it heals ${full} at the start of its side\u2019s turn: ${R.base}, and 1 more for every ${R.per} of its full health, rounded up${hit?`. It took damage since its side\u2019s last turn began, so its next heal is only ${R.struck}`:`; only ${R.struck} in a round after it took damage`}.`})}}}}catch(e){}return o}}
 
 /* v117 ACTION CAMERA, stage 1 (owner 23 Oct 2026: "watch attacks and abilities happen, with a camera that follows the attack or the projectile").
    1. On EVERY turn (yours too) an attack, ability or death that happens off screen pulls the camera there; a long shot (5+ hexes) is followed from shooter to target.
@@ -15940,19 +16063,36 @@ function stgBusy(){return !!STG.cur||STG.q.length>0||!!STG.hold}
 const stgMine=u=>!!u&&u.owner>=0&&!!G.players[u.owner]&&G.players[u.owner].ctrl==='human';
 function stgSnap(){return G.units.map(u=>{const c=Object.assign({},u);delete c.anim;if(u.st)c.st=Object.assign({},u.st);return c})}
 /* ---- catching what the engine writes ---- */
-function stgRec(mode){STG.rec=1;STG.mode=mode;STG.scs=[];STG.cs=null;STG.pre=[];STG.before=stgSnap();STG.pos=new Map(G.units.map(u=>[u.id,[u.q,u.r]]));STG.g=G}
-function stgScene(kind,open){const s=STG.scs.length?stgSnap():STG.before,p=STG.scs[STG.scs.length-1];if(p)p.after=s;const sc={kind,open:open||null,evs:[],nums:[],anns:[],moves:[],before:s,after:null,mode:STG.mode};STG.scs.push(sc);STG.cs=sc;return sc}
+function stgRec(mode){STG.rec=1;STG.mode=mode;STG.scs=[];STG.cs=null;STG.pre=[];STG.before=STG.now=stgSnap();STG.pos=new Map(G.units.map(u=>[u.id,[u.q,u.r]]));STG.g=G}
+/* v343: the engine changes a unit first and writes its number (its word, its flash) after. So when a number, a flash or a walk opens a scene, the change it tells is already on the board: the scene
+   before it must end WITHOUT that change (stgHeld), or it is read as the earlier scene's own and the camera looks there (the Beast's 2 HP inside a recall, a landing inside a blow).
+   who = the unit or the hex the opener names: a unit that has just come or gone there belongs to the new scene too. */
+const stgCell=ev=>[ev.at,ev.to,ev.from].find(c=>c&&c.length===2);
+function stgHeld(who){const P=STG.scs[STG.scs.length-1],mv=new Set(P?P.moves.map(m=>m.id):[])/* pushed or walked in the scene that ends: its new place is that scene's */,L=new Map((STG.now||STG.before).map(u=>[u.id,u])),is=u=>!!who&&(u.id===who.id||!!who.at&&cells(u).some(c=>c[0]===who.at[0]&&c[1]===who.at[1])),o=[];
+  for(const u of stgSnap()){const w=L.get(u.id);L.delete(u.id);if(!w){if(!is(u))o.push(u)}else o.push(w.q!==u.q||w.r!==u.r||w.hp!==u.hp||(w.st&&w.st.frozen||0)!==(u.st&&u.st.frozen||0)?(mv.has(u.id)?Object.assign({},w,{q:u.q,r:u.r,dir:u.dir,tri:u.tri}):w):u)}
+  for(const w of L.values())if(w.hp>0&&is(w))o.push(w);return o}
+/* a new part of the turn begins: what comes next never joins what was playing */
+function stgCut(){if(STG.rec&&STG.mode==='turn'&&!(typeof SIM!=='undefined'&&SIM)){stgWalks();STG.cs=null}}
+/* in a turn's start a thing further than 3 hexes from everything the open scene shows is another scene (an ability's own far effects stay with it; so do the great events of the whole board) */
+function stgFar(c,at){if(!at||STG.mode!=='turn'||STG.abil||c.kind==='big'||c.kind==='ult')return false;const o=c.open,P=[];if(o){for(const x of [o.from,o.to,o.at])if(x&&x.length===2)P.push(x);if(o.cells)P.push(...o.cells)}
+  for(const n of c.nums)P.push([Math.round(n.q),Math.round(n.r)]);for(const e of c.evs){const x=stgCell(e);if(x)P.push(x)}for(const m of c.moves)P.push([m.fq,m.fr],[m.q,m.r]);return P.length>0&&P.every(p=>hd(p[0],p[1],at[0],at[1])>3)}
+function stgScene(kind,open,who){const s=STG.scs.length?(kind==='amb'||kind==='walk'?stgHeld(who):stgSnap()):STG.before,p=STG.scs[STG.scs.length-1];if(p)p.after=s;const sc={kind,open:open||null,evs:[],nums:[],anns:[],moves:[],before:s,after:null,mode:STG.mode};STG.scs.push(sc);STG.cs=sc;return sc}
 function stgWalks(){const mv=[];for(const u of G.units){const o=STG.pos.get(u.id);if(o&&(o[0]!==u.q||o[1]!==u.r)&&u.kind!=='wall'&&u.anim&&!u.beast)mv.push({id:u.id,fq:o[0],fr:o[1],q:u.q,r:u.r,dur:u.anim.dur||Math.max(320,150*Math.max(1,hd(o[0],o[1],u.q,u.r)))});if(!o||o[0]!==u.q||o[1]!==u.r)STG.pos.set(u.id,[u.q,u.r])}
   if(!mv.length)return;const c=STG.cs;if(c&&c.kind!=='amb'&&c.kind!=='walk'){c.moves.push(...mv);return}/* a push, a drag: part of the blow */(c&&c.kind==='walk'&&STG.mode==='turn'?c:stgScene('walk')).moves.push(...mv);if(STG.mode!=='turn')STG.cs=null}
-function stgEvent(ev){stgWalks();const k=STG_OPEN[ev.k],c=STG.cs,same=(a,b)=>!!a&&!!b&&a[0]===b[0]&&a[1]===b[1];let join=false;
+function stgEvent(ev){stgEvent0(ev);STG.now=stgSnap()}
+function stgEvent0(ev){stgWalks();const k=STG_OPEN[ev.k],c=STG.cs,same=(a,b)=>!!a&&!!b&&a[0]===b[0]&&a[1]===b[1];let join=false;
   if(k&&c&&c.open){const o=c.open;join=k==='blow'?(same(ev.from,o.from)&&(c.kind==='blow'||c.kind==='ab'||c.kind==='ult')||(STG.abil&&ev.k==='chain')):k==='ab'?(ev.ab===o.ab||ev.shape==='nova'||(STG.abil&&c.kind!=='blow')):k===c.kind}
   if(k&&!join){const s=stgScene(k,ev);if(STG.pre.length){for(const p of STG.pre)(p.t?s.nums:s.evs).push(p.x);STG.pre=[]}s.evs.push(ev);return}
-  if(c){c.evs.push(ev);return}if(STG.mode!=='turn'){STG.pre.push({x:ev});return}stgScene('amb').evs.push(ev)}
-function stgNumber(n){stgWalks();const c=STG.cs;if(c&&(c.kind!=='amb'||!c.col||c.col===n.color)){if(c.kind==='amb')c.col=n.color;c.nums.push(n);return}if(!c&&STG.mode!=='turn'){STG.pre.push({t:1,x:n});return}const s=stgScene('amb');s.col=n.color;s.nums.push(n)}
-function stgEnd(){stgWalks();if(STG.pre.length){const s=stgScene('amb');for(const p of STG.pre)(p.t?s.nums:s.evs).push(p.x);STG.pre=[]}const L=STG.scs,last=L[L.length-1];if(last)last.after=stgSnap();STG.rec=0;STG.scs=STG.cs=STG.before=null;return L}
+  const at=stgCell(ev);if(c&&!stgFar(c,at)){c.evs.push(ev);return}if(STG.mode!=='turn'){STG.pre.push({x:ev});return}stgScene('amb',null,{at}).evs.push(ev)}
+function stgNumber(n){stgNumber0(n);STG.now=stgSnap()}
+function stgNumber0(n){stgWalks();const c=STG.cs,at=[Math.round(n.q),Math.round(n.r)];if(c&&(c.kind!=='amb'||!c.col||c.col===n.color)&&!stgFar(c,at)){if(c.kind==='amb')c.col=n.color;c.nums.push(n);return}if(!c&&STG.mode!=='turn'){STG.pre.push({t:1,x:n});return}const s=stgScene('amb',null,{id:n.id,at});s.col=n.color;s.nums.push(n)}
+function stgEnd(){stgWalks();if(STG.pre.length){const s=stgScene('amb');for(const p of STG.pre)(p.t?s.nums:s.evs).push(p.x);STG.pre=[]}const L=STG.scs,last=L[L.length-1];if(last)last.after=stgSnap();STG.rec=0;STG.scs=STG.cs=STG.before=STG.now=null;return L}
 {const f0=vfx;vfx=function(ev){const n=G&&G.fxSeq;const r=f0.apply(this,arguments);if(STG.rec&&ev&&ev.id!=null&&G.fxSeq!==n)stgEvent(ev);return r}}
-{const f0=announce;announce=function(o){const n=G&&G.fxSeq;const r=f0.apply(this,arguments);if(STG.rec&&o&&o.id!=null&&G.fxSeq!==n){stgWalks();(STG.cs||stgScene('amb')).anns.push(o)}return r}}
+{const f0=announce;announce=function(o){const n=G&&G.fxSeq;const r=f0.apply(this,arguments);if(STG.rec&&o&&o.id!=null&&G.fxSeq!==n){stgWalks();(STG.cs||stgScene('amb')).anns.push(o);STG.now=stgSnap()}return r}}
 {const f0=HOOKS.fx;HOOKS.fx=function(u,text,color){if(!STG.rec)return f0(u,text,color);const c=cells(u);stgNumber({q:c.reduce((s,x)=>s+x[0],0)/c.length,r:c.reduce((s,x)=>s+x[1],0)/c.length,text,color,id:u.id})}}
+/* v343: a side's turn begins, and a unit lands from its recall: each its own scene */
+/* and a Crown Stone's heal: the whole army at once, wherever it stands, one scene */
+for(const nm of ['beginTurn','recallLand','gemOfferTurn']){const f0=window[nm];if(typeof f0!=='function')continue;window[nm]=function(){stgCut();if(nm==='beginTurn'||!STG.rec)return f0.apply(this,arguments);STG.abil++;/* one deed: the flash where it stood and the flash where it lands belong together */try{return f0.apply(this,arguments)}finally{stgCut();STG.abil--}}}
 /* the calls that are caught: a bot's step, the end of a turn (with the start of the next, and the round's own events), and the player's own blow */
 {const f0=botStep;botStep=function(){if(STG.rec||!stgOn())return f0.apply(this,arguments);stgRec('bot');let r;try{r=f0.apply(this,arguments)}catch(e){STG.rec=0;throw e}const L=stgEnd();if(G===STG.g)stgPlay(L);return r}}
 {const f0=endTurn;endTurn=function(){if(STG.rec||!stgLive())return f0.apply(this,arguments);const own=isHumanTurn();if(own&&stgBusy())stgFlush();if(!own&&stgFast())return f0.apply(this,arguments);if(CLS.on)clsBack(null,0);if(own)STG.r0=clsNow();stgRec('turn');let r;try{r=f0.apply(this,arguments)}catch(e){STG.rec=0;STG.turnDue=null;throw e}
@@ -15962,21 +16102,27 @@ function stgEnd(){stgWalks();if(STG.pre.length){const s=stgScene('amb');for(cons
 {const h0=HOOKS.turn;HOOKS.turn=function(){if(STG.rec&&STG.mode==='turn'){STG.turnDue=h0;return}return h0.apply(this,arguments)}}
 {const h0=HOOKS.over;HOOKS.over=function(){if(STG.rec||stgBusy()){stgAfter(h0);return}return h0.apply(this,arguments)}}
 for(const nm of ['attack','useAbility','useUlt']){const f0=window[nm];if(typeof f0!=='function')continue;window[nm]=function(){if(STG.rec){const ab=nm!=='attack';if(ab)STG.abil++;try{return f0.apply(this,arguments)}finally{if(ab)STG.abil--}}
-    if(!stgOn()||!isHumanTurn()||!clsAllowed())return f0.apply(this,arguments);if(stgBusy())stgFlush();stgRec('own');STG.abil=nm==='attack'?0:1;let r;try{r=f0.apply(this,arguments)}catch(e){STG.rec=0;STG.abil=0;throw e}STG.abil=0;const L=stgEnd();if(G===STG.g){let any=false;try{for(const s of L){s.plan=stgShot(s);if(s.plan)any=true}}catch(e){any=false}if(any)stgPlay(L)}return r}}/* no close shot for it: it plays as it always did */
+    if(stgBusy()&&isHumanTurn()&&!(typeof SIM!=='undefined'&&SIM))stgFlush();/* v343: whatever the Action camera says */if(!stgOn()||!isHumanTurn()||!clsAllowed())return f0.apply(this,arguments);stgRec('own');STG.abil=nm==='attack'?0:1;let r;try{r=f0.apply(this,arguments)}catch(e){STG.rec=0;STG.abil=0;throw e}STG.abil=0;const L=stgEnd();if(G===STG.g){let any=false;try{for(const s of L){s.plan=stgShot(s);if(s.plan)any=true}}catch(e){any=false}if(any)stgPlay(L)}return r}}/* no close shot for it: it plays as it always did */
 /* an order given by the keyboard while something is still playing: it ends first */
 {const f0=doMove;doMove=function(){if(!STG.rec&&stgBusy()&&!(typeof SIM!=='undefined'&&SIM)&&isHumanTurn())stgFlush();return f0.apply(this,arguments)}}
+{const f0=doUndo;doUndo=function(){if(stgBusy()&&isHumanTurn())stgFlush();return f0.apply(this,arguments)}}/* v343: an Undo swaps the board: what waits for the scenes (the turn's own opening) runs first */
 {const f0=camStep;camStep=function(){if(stgBusy()){camSnap();return 0}return f0.apply(this,arguments)}}
 {const f0=botLoop;botLoop=function(tok){if(stgBusy()){stgAfter(()=>botLoop(tok));return}return f0.apply(this,arguments)}}
 /* ---- who, where, how much it matters ---- */
 const clsAllowed=()=>VIEW==='3d'&&ACAM.on&&!acamReduce();
 const stgFind=id=>(STG.view||G.units).find(u=>u.id===id);
 const stgAt=(L,q,r)=>L.find(u=>cells(u).some(c=>c[0]===q&&c[1]===r));
-function stgRead(sc){if(sc.struck)return sc;const A=new Map((sc.after||[]).map(u=>[u.id,u]));sc.struck=[];sc.kill=0;sc.mine=0;for(const u of sc.before){const v=A.get(u.id);if(v?(v.hp<u.hp||((v.st&&v.st.frozen||0)>(u.st&&u.st.frozen||0))):(u.hp>0&&!(u.kind==='wall'&&!u.cityWall&&!u.monster&&!u.beast))){sc.struck.push(u);if(!v&&u.kind!=='wall'||!v&&u.monster)sc.kill=1;if(stgMine(u))sc.mine=1}else if(v&&v.hp>u.hp&&stgMine(u))sc.mine=1}
+function stgRead(sc){if(sc.struck)return sc;const A=new Map((sc.after||[]).map(u=>[u.id,u]));sc.struck=[];sc.land=[];sc.kill=0;sc.mine=0;
+  /* v343: a number's or a walk's scene speaks only for the units it names; whoever else changed meanwhile is not its business */
+  const own1=sc.kind==='amb'||sc.kind==='walk',ids=new Set([...sc.nums,...sc.moves].map(n=>n.id)),at1=sc.evs.flatMap(e=>[e.at,e.to,e.from]).filter(c=>c&&c.length===2),named=u=>!own1||ids.has(u.id)||at1.some(c=>cells(u).some(d=>d[0]===c[0]&&d[1]===c[1]));
+  for(const u of sc.before){const v=A.get(u.id);if(!named(u)&&!(v&&named(v)))continue;if(sc.kind==='amb'&&v&&u.kind!=='wall'&&(u.q!==v.q||u.r!==v.r)&&!sc.moves.some(m=>m.id===u.id))sc.land.push(v);if(v?(v.hp<u.hp||((v.st&&v.st.frozen||0)>(u.st&&u.st.frozen||0))):(u.hp>0&&!(u.kind==='wall'&&!u.cityWall&&!u.monster&&!u.beast))){sc.struck.push(u);if(!v&&u.kind!=='wall'||!v&&u.monster)sc.kill=1;if(stgMine(u))sc.mine=1}else if(v&&v.hp>u.hp&&stgMine(u))sc.mine=1}
+  /* v343: a LANDING: a unit that stands elsewhere without having walked there (a recall, whoever's), or one of the viewer's own that was not on the board. It is looked at, a healthy unit's too */
+  if(sc.kind==='amb'){const B=new Set(sc.before.map(u=>u.id));for(const v of sc.after||[])if(!B.has(v.id)&&v.kind!=='wall'&&stgMine(v)&&named(v))sc.land.push(v);if(sc.land.some(stgMine))sc.mine=1;for(const v of sc.land)v.moved=v.acted=false/* the copies only: it may walk and act at once, so no 'done' on it as it lands */}
   if(!sc.evs.some(e=>e.k==='death')&&!sc.struck.some(u=>u.hp>0&&!A.get(u.id)))sc.kill=0;
   const o=sc.open;sc.by=o&&o.from?stgAt(sc.before,o.from[0],o.from[1]):null;if(sc.by&&stgMine(sc.by))sc.mine=1;
   let p=[];if(o)for(const c of [o.from,o.to,o.at])if(c&&c.length===2)p.push(c);if(o&&o.cells&&o.cells.length&&o.cells.length<=19)p.push(...o.cells);for(const m of sc.moves){const u=A.get(m.id);if(u&&stgMine(u))sc.mine=1;if(sc.kind==='walk')p.push([m.fq,m.fr],[m.q,m.r])}
-  if(!p.length)for(const u of sc.struck)p.push([u.q,u.r]);if(!p.length)for(const n of sc.nums)p.push([Math.round(n.q),Math.round(n.r)]);if(!p.length)for(const e of sc.evs)if(e.at&&e.at.length===2)p.push(e.at);
-  if(sc.kind==='amb'||sc.kind==='walk'&&sc.moves.length>1){/* many things of the same kind at once: look at the viewer's own when he is in it, else at the first */const own=sc.struck.filter(stgMine).map(u=>[u.q,u.r]);if(own.length)p=own;else if(p.length>2&&stgSpread(p)>9)p=p.slice(0,sc.kind==='walk'?2:1)}
+  if(!p.length)for(const u of sc.land)p.push([u.q,u.r]);if(!p.length)for(const u of sc.struck)p.push([u.q,u.r]);if(!p.length)for(const n of sc.nums)p.push([Math.round(n.q),Math.round(n.r)]);if(!p.length)for(const e of sc.evs)if(e.at&&e.at.length===2)p.push(e.at);
+  if(sc.kind==='amb'||sc.kind==='walk'&&sc.moves.length>1){/* many things of the same kind at once: look at the viewer's own when he is in it, else at the first */const who=sc.land.length?sc.land:sc.struck.length?sc.struck:sc.kind==='amb'?[...ids].map(i=>A.get(i)).filter(Boolean):[],own=who.filter(stgMine).map(u=>[u.q,u.r]),k=sc.kind==='walk'&&!own.length?2:1;if(own.length)p=own;if(p.length>k&&stgSpread(p)>9)p=p.slice(0,k)}
   sc.pts=p;return sc}
 const stgSpread=p=>Math.max(...p.map(c=>hd(c[0],c[1],p[0][0],p[0][1])));
 /* the close shot is for a blow with one of the viewer's units in it, a kill, or an Ultimate */
@@ -15986,11 +16132,11 @@ function stgShot(sc){if(!clsAllowed()||!['blow','ab','ult','beast'].includes(sc.
   let hx=null;if(sc.kind!=='blow'&&o.cells&&o.cells.length>1)hx=o.cells.length<=19?o.cells:foes.flatMap(u=>cells(u));const plan=clsPlan(a,b,hx,clsBase());if(!plan)return null;plan.a=a;plan.b=b;plan.ids=[a.id,b.id,...sc.struck.map(u=>u.id),...sc.moves.map(m=>m.id)];return plan}
 /* ---- playing ---- */
 function stgAfter(f){if(stgBusy())STG.after.push(f);else f()}
-function stgPlay(L,wait){L=L.filter(s=>s.evs.length||s.nums.length||s.moves.length||s.anns.length);if(!L.length)return;STG.g=G;STG.q.push(...L);if(wait)STG.hold=clsNow()+wait;STG.beat=clsNow();if(!STG.cur&&!STG.hold)stgNext()}
+function stgPlay(L,wait){L=L.filter(s=>s.evs.length||s.nums.length||s.moves.length||s.anns.length);if(!L.length)return;STG.g=G;STG.q.push(...L);if(wait){STG.hold=clsNow()+wait;if(!STG.cur)STG.view=L[0].before/* v343: the board waits as it was, not as it will be */}STG.beat=clsNow();if(!STG.cur&&!STG.hold)stgNext()}
 function stgImpact(sc){const o=sc.open;if(!o)return 0;let d=0;for(const e of sc.evs)d=Math.max(d,(typeof fxImpactOf==='function'&&window.GLON_NOW)?fxImpactOf(e):0);if(d)return d;if(sc.kind==='blow')return o.k==='slash'?160:300;if(o.k==='ab'){const F=SIG_FX[o.ab];return F?F.impact*F.dur:280}return sc.kind==='ult'?500:sc.kind==='beast'?700:0}
 const STG_LEN={blow:450,ab:700,ult:1500,beast:1200,tell:700,rise:600,big:1200,amb:320,walk:0};
 function stgNext(){const sc=STG.q.shift();if(!sc){stgDone();return}STG.cur=sc;STG.beat=clsNow();stgRead(sc);STG.view=sc.before;const n=clsNow();sc.t0=n;let cam=0;
-  const loud=sc.kind!=='amb'||sc.struck.length>0||sc.mine;sc.loud=loud;const follow=sc.mode==='own'||(CAMF.on&&!CAMF.paused);let plan=sc.plan===undefined&&follow?(()=>{try{return stgShot(sc)}catch(e){return null}})():sc.plan;
+  const loud=sc.kind!=='amb'||sc.struck.length>0||sc.land.length>0||sc.mine;sc.loud=loud;const follow=sc.mode==='own'||(CAMF.on&&!CAMF.paused);let plan=sc.plan===undefined&&follow?(()=>{try{return stgShot(sc)}catch(e){return null}})():sc.plan;
   if(plan&&follow){clsOpen(plan,plan.a,plan.b,plan.ids);cam=CLS.fly;sc.shot=1;for(const L of [sc.before,sc.after])for(const u of L)if(plan.ids.includes(u.id)){u.moved=u.acted=false}/* the copies only: no 'done' mark on the striker in the picture */}
   else if(CLS.on){clsBack(sc.mode==='own'||!follow||!sc.pts.length?null:sc.pts,CLS.fly);cam=CLS.fly}
   else if(follow&&loud&&sc.mode!=='own'&&sc.pts.length&&stgPan(sc.pts))cam=STG_MS.glide;
@@ -16007,7 +16153,7 @@ function stgStart(sc,now){if(sc.kind!=='walk'&&sc.kind!=='amb'&&ANN.cur)stgHush(
 function stgResult(sc,now){sc.hit=1;sc.hitT=now;STG.view=sc.after;for(const m of sc.moves){const u=sc.after.find(x=>x.id===m.id);if(u){u.anim={fq:m.fq,fr:m.fr,t0:now,dur:m.dur}}}GL.dirty=true}
 /* the clock of the round: it starts when a person ends his turn */
 function stgTempo(){const t=STG.r0?(clsNow()-STG.r0)/1000:0;return t<15?1:t<25?0.75:t<35?0.55:0.4}
-function stgBreath(sc){const M=STG_MS,k=stgTempo();if(sc.mode==='own')return sc.shot?(sc.kill?M.mineKill:M.mine):0;if(sc.kind==='walk')return M.walk*k;if(sc.kind==='amb')return sc.mine?M.round*k:0;if(sc.kill||sc.kind==='ult')return M.kill*(sc.mine?Math.max(k,0.67):k);if(sc.kind==='rise'||sc.kind==='tell')return M.round*k;return sc.mine?M.blow*Math.max(k,0.67):M.far*k}
+function stgBreath(sc){const M=STG_MS,k=stgTempo();if(sc.mode==='own')return sc.shot?(sc.kill?M.mineKill:M.mine):0;if(sc.kind==='walk')return M.walk*k;if(sc.kind==='amb')return sc.land.length?(sc.mine?M.blow*Math.max(k,0.67):M.far*k)/* v343: a landing stands as long as a blow */:sc.mine?M.round*k:0;if(sc.kill||sc.kind==='ult')return M.kill*(sc.mine?Math.max(k,0.67):k);if(sc.kind==='rise'||sc.kind==='tell')return M.round*k;return sc.mine?M.blow*Math.max(k,0.67):M.far*k}
 function stgTick(){const now=clsNow();if(STG.g&&STG.g!==G&&(STG.cur||STG.q.length||STG.hold)){stgDrop();return}if(!G||G.paused)return;
   if(STG.pan){const p=STG.pan,box=$('#boardbox'),t=Math.min(1,(now-p.t0)/STG_MS.glide),e=t<0.5?2*t*t:1-Math.pow(-2*t+2,2)/2;box.scrollLeft=p.sl+(p.tl-p.sl)*e;box.scrollTop=p.st+(p.tt-p.st)*e;if(t>=1)STG.pan=null}
   if(STG.due.length)STG.due=STG.due.filter(d=>{if(now<d.t)return true;fxs.push({q:d.m.q,r:d.m.r,text:d.m.text,color:d.m.color,t0:now,ms:STG_MS.num,row:Math.min(3,d.row),side:d.side});return false});
@@ -16043,8 +16189,12 @@ window.addEventListener('keydown',e=>{if(e.key!==' '||!G||screen!=='game'||stgTy
 window.addEventListener('keyup',e=>{if(e.key!==' '||!STG.space)return;STG.space=0;STG.fast=0;e.preventDefault();e.stopImmediatePropagation()},true);
 window.addEventListener('blur',()=>{STG.space=0;STG.fast=0});
 /* a press on the board or on End turn while your own blow, or the round before your turn, is still playing: it finishes at once, and the press does nothing else */
-window.addEventListener('pointerdown',e=>{STG.swallow=0;if(!G||screen!=='game'||!stgBusy()||!isHumanTurn()||!e.target.closest||!e.target.closest('#boardbox,#dock,#endBtn,#ultBtn,#undoBtn'))return;STG.swallow=1;e.preventDefault();e.stopImmediatePropagation();stgFlush()},true);
+window.addEventListener('pointerdown',e=>{STG.swallow=0;if(!G||screen!=='game'||!stgBusy()||!isHumanTurn()||!e.target.closest||!e.target.closest('#boardbox,#dock,#apBox,#endBtn,#ultBtn,#undoBtn'))return;STG.swallow=1;e.preventDefault();e.stopImmediatePropagation();stgFlush()},true);
 window.addEventListener('click',e=>{if(!STG.swallow)return;STG.swallow=0;e.preventDefault();e.stopImmediatePropagation()},true);
+/* v343: the same for the keyboard, with the Action camera on or off: a key that picks, aims or acts first ends what is playing. While the round before the turn still plays, that is all it does (as a
+   press does); while only the player's own blow plays, it goes on to do its work. It stands on the window's capture, before the page's own keys (uxkit.js, Ctrl+Z in ui.js). */
+window.addEventListener('keydown',e=>{if(!G||screen!=='game'||!stgBusy()||!isHumanTurn()||stgTyping(e))return;const undo=(e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z';if(!undo&&(e.ctrlKey||e.metaKey||e.altKey||!/^(Tab|Enter|[123tuce])$/i.test(e.key)))return;
+  const own=[STG.cur,...STG.q].every(s=>!s||s.mode==='own')&&!STG.after.length;stgFlush();if(own)return;e.preventDefault();e.stopImmediatePropagation()},true);
 
 /* v126 GUARD (owner 23 Oct 2026: "the game crashed again while I was trying to play; do whatever it takes to make it not glitch all the time").
    Two jobs. (1) RECORD: every error, every frame stall, the player's last actions and the device state go into a ring buffer in localStorage,
