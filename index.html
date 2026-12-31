@@ -743,6 +743,9 @@ body.cine .coach{visibility:hidden}
 /* v325: after the opening the bars of the game screen come in softly (opacity only: nothing here may capture their fixed buttons) */
 @keyframes hudin{from{opacity:0}to{opacity:1}}
 body.hudin.fwide .turnbar,body.hudin.fwide .scorestrip,body.hudin.fwide .engrow,body.hudin.fwide .dock,body.hudin #annFeed{animation:hudin .6s ease-out both}
+/* v342: beside the turn's name while a bot plays (turnshow.js); it stays in reach during a close shot */
+#fasterBtn{flex:none;white-space:nowrap}#fasterBtn[hidden]{display:none}
+body.cine.fwide .turnbar #fasterBtn{visibility:visible!important}
 
 </style>
 
@@ -8763,13 +8766,13 @@ function markMeltTurn(p){if(!RULES.MARK_MELT||!G||!G.units||!p)return 0;let n=0;
 {const b0=beginTurn;beginTurn=function(){try{if(RULES.MARK_MELT&&G&&!G.over&&!G.phase)markMeltTurn(P(G.cur))}catch(e){if(typeof console!=='undefined')console.error(e)}return b0.apply(this,arguments)}}
 if(RULES.MARK_MELT&&FAC.ice)FAC.ice.passive=FAC.ice.passive.replace('at 3 marks the enemy freezes and loses its next turn.','a mark lasts through the Frost Hold’s next turn and then melts, and 3 marks at once freeze the enemy: it loses its next turn. So a unit that leaves one mark a hit slows an enemy alone and freezes it only with help (a second unit, a unit that leaves 2, or frozen ground the enemy stays on).');
 
-const BALANCE={"version":"v28","generated":"2026-09-30","modes":{"ffa":{"games":400,"armies":{"gnomes":{"winPct":37.4,"firstOutPct":23.9},"curse":{"winPct":25,"firstOutPct":20.6},"chrono":{"winPct":10.7,"firstOutPct":44},"mage":{"winPct":39.4,"firstOutPct":8.5},"arcane":{"winPct":17.3,"firstOutPct":15.3},"rift":{"winPct":16.1,"firstOutPct":23.2},"warband":{"winPct":24.8,"firstOutPct":13.7},"ice":{"winPct":13.2,"firstOutPct":17.2},"giants":{"winPct":34.9,"firstOutPct":12.8},"fire":{"winPct":27.2,"firstOutPct":10.1}}},"team":{"games":400,"armies":{"mage":{"winPct":58.2},"curse":{"winPct":48.2},"fire":{"winPct":58.5},"ice":{"winPct":42.4},"gnomes":{"winPct":68.0},"giants":{"winPct":57.7},"warband":{"winPct":62.6},"chrono":{"winPct":45.5},"arcane":{"winPct":18.0},"rift":{"winPct":41.8}}},"duel":{"games":400,"armies":{"rift":{"winPct":39.3},"chrono":{"winPct":27.0},"mage":{"winPct":51.2},"warband":{"winPct":80.2},"arcane":{"winPct":10.1},"giants":{"winPct":65.1},"ice":{"winPct":49.2},"curse":{"winPct":29.3},"fire":{"winPct":54.8},"gnomes":{"winPct":85.7}},"firstPct":55.5}}};const VERSION="v341 2026-12-30";
+const BALANCE={"version":"v28","generated":"2026-09-30","modes":{"ffa":{"games":400,"armies":{"gnomes":{"winPct":37.4,"firstOutPct":23.9},"curse":{"winPct":25,"firstOutPct":20.6},"chrono":{"winPct":10.7,"firstOutPct":44},"mage":{"winPct":39.4,"firstOutPct":8.5},"arcane":{"winPct":17.3,"firstOutPct":15.3},"rift":{"winPct":16.1,"firstOutPct":23.2},"warband":{"winPct":24.8,"firstOutPct":13.7},"ice":{"winPct":13.2,"firstOutPct":17.2},"giants":{"winPct":34.9,"firstOutPct":12.8},"fire":{"winPct":27.2,"firstOutPct":10.1}}},"team":{"games":400,"armies":{"mage":{"winPct":58.2},"curse":{"winPct":48.2},"fire":{"winPct":58.5},"ice":{"winPct":42.4},"gnomes":{"winPct":68.0},"giants":{"winPct":57.7},"warband":{"winPct":62.6},"chrono":{"winPct":45.5},"arcane":{"winPct":18.0},"rift":{"winPct":41.8}}},"duel":{"games":400,"armies":{"rift":{"winPct":39.3},"chrono":{"winPct":27.0},"mage":{"winPct":51.2},"warband":{"winPct":80.2},"arcane":{"winPct":10.1},"giants":{"winPct":65.1},"ice":{"winPct":49.2},"curse":{"winPct":29.3},"fire":{"winPct":54.8},"gnomes":{"winPct":85.7}},"firstPct":55.5}}};const VERSION="v342 2026-12-31";
 /* Hexmarch tabletop view: a tilted, rotatable board with standing miniatures, drawn on the 2D canvas.
    World units: hex radius 1, x = √3(q + r/2), z = 1.5r, y up. */
 let VIEW='3d';try{VIEW=localStorage.getItem('hexmarch.view')||'3d'}catch(e){}
 const CAM={az:0,azT:0,tilt:0.92,tiltT:0.92,S:20,cx:0,cy:0,follow:true};
 /* v102 (owner): the tabletop looks from the side (figures) and tilts up to look from above while one of your units is selected (hexes and enemies easy to tap) */
-const TILT_SIDE=0.92,TILT_TOP=0.48;let TOPVIEW=true;try{TOPVIEW=localStorage.getItem('hexmarch.topview')!=='off'}catch(e){}
+const TILT_SIDE=0.92,TILT_TOP=0.48;let TOPVIEW=false;/* v342: selecting a unit no longer tips the view (his yes of 29 Dec 2026); the menu's switch still turns the old tipping on */try{TOPVIEW=localStorage.getItem('hexmarch.topview')==='on'}catch(e){}
 const tiltH=(t,Rw,S)=>2*Rw*S*Math.cos(t)+3*S*Math.sin(t);
 function camCyFix(){if(!CAM.Rw)return;const st=Math.sin(CAM.tilt),ct=Math.cos(CAM.tilt);CAM.cy=CAM.padY+4+(CAM.Hmax-tiltH(CAM.tilt,CAM.Rw,CAM.S))/2+2.8*CAM.S*st+CAM.Rw*CAM.S*ct}
 function tiltStep(){const T=CAM.tiltT==null?TILT_SIDE:CAM.tiltT;const d=T-CAM.tilt;if(Math.abs(d)<0.002){if(CAM.tilt!==T){CAM.tilt=T;camCyFix()}return false}
@@ -8814,7 +8817,9 @@ function drawBase(sx,sy,sc,col,home,u,c2){
     ctx.beginPath();ctx.ellipse(sx,sy-h,rx*0.8,ry*0.8,0,0,7);ctx.strokeStyle='rgba(0,0,0,.45)';ctx.stroke();
     ctx.beginPath();ctx.ellipse(sx,sy-h,rx*0.8,ry*0.8,0,Math.PI/2,Math.PI/2+Math.PI*2*pct);ctx.strokeStyle=pct>.5?'#5fd68e':pct>.25?'#e8b84e':'#ff6161';ctx.stroke()}
 }
-function groundRing(x,z,rad,color,width,fill){
+/* v342 MARKS STOP GROWING (RECIPE section 4): lines, dots, pills and badges keep the size they had at the old starting view; a ring round a unit follows the smaller figure */
+const MARK={line:4,dot:16,run:10,badge:26,pill:18,aim:20,num:46,ring:0.8},markW=(k,lo)=>Math.max(lo||2,Math.min(MARK.line,CAM.S*k)),dotR=(r,px)=>Math.min(r,px/CAM.S);
+function groundRing(x,z,rad,color,width,fill){if(width>MARK.line)width=MARK.line;
   const pts=[];for(let i=0;i<=24;i++){const a=i/24*Math.PI*2;pts.push(proj(x+rad*Math.cos(a),z+rad*Math.sin(a),0))}
   ctx.beginPath();pts.forEach(([a,b],i)=>i?ctx.lineTo(a,b):ctx.moveTo(a,b));
   if(fill){ctx.fillStyle=fill;ctx.fill()}if(color){ctx.strokeStyle=color;ctx.lineWidth=width||2;ctx.stroke()}
@@ -8874,25 +8879,25 @@ function draw3D(now){
     if(!GLON&&(ftt==='rubble'||ftt==='tower'||ftt==='lever'||ftt==='runestone'||ftt==='forge')){const [a,b]=proj(x,z,0);drawFeature2D(ftt,a,b,CAM.S*0.85,q,r)}
     if(ftt==='hill'&&!GLON){ctx.save();ctx.strokeStyle='rgba(230,215,170,.85)';ctx.lineWidth=Math.max(1.2,CAM.S*0.06);for(const k2 of [0.62,0.36]){polyPath(hexTop(x,z,k2,0.02));ctx.stroke()}ctx.restore()}
     if(ftt==='shrine'&&!GLON){const [a,b]=proj(x,z,0);ctx.save();ctx.fillStyle=shrineBack(q,r)?'rgba(90,100,95,.3)':'rgba(159,240,192,.35)';ctx.beginPath();ctx.ellipse(a,b,CAM.S*0.6,CAM.S*0.6*Math.cos(CAM.tilt),0,0,7);ctx.fill();ctx.restore()}
-    if(painted&&CAM.S>9){ctx.fillStyle=hexA('#ffb347',0.5+0.35*flick);for(const [ox,oz] of [[-0.35,0.3],[0.3,0.35],[0,-0.35]]){const [a,b]=proj(x+ox,z+oz,0);ctx.beginPath();ctx.arc(a,b,Math.max(1.2,CAM.S*0.06),0,7);ctx.fill()}}
+    if(painted&&CAM.S>9){ctx.fillStyle=hexA('#ffb347',0.5+0.35*flick);for(const [ox,oz] of [[-0.35,0.3],[0.3,0.35],[0,-0.35]]){const [a,b]=proj(x+ox,z+oz,0);ctx.beginPath();ctx.arc(a,b,Math.max(1.2,Math.min(4.5,CAM.S*0.06))/* v342: capped, a close shot is four times nearer */,0,7);ctx.fill()}}
     if(!G.map&&isRoad(q,r)){ctx.save();ctx.setLineDash([Math.max(2,CAM.S*0.16),Math.max(2,CAM.S*0.12)]);ctx.strokeStyle='rgba(236,222,190,.6)';ctx.lineWidth=Math.max(1.2,CAM.S*0.07);
       for(let i=0;i<6;i++){const nq=q+ND[i][0],nr=r+ND[i][1];if(!solid(nq,nr)||isRoad(nq,nr))continue;ctx.beginPath();ctx.moveTo(top[i][0],top[i][1]);ctx.lineTo(top[(i+1)%6][0],top[(i+1)%6][1]);ctx.stroke()}ctx.restore()}
-    {const cl=G.claim&&G.claim[k];if(cl){ctx.save();ctx.setLineDash([4,3]);polyPath(hexTop(x,z,0.8,0.01));ctx.strokeStyle=FAC[cl.fac].color;ctx.lineWidth=Math.max(2,CAM.S*0.1);ctx.stroke();ctx.restore()}}
+    {const cl=G.claim&&G.claim[k];if(cl){ctx.save();ctx.setLineDash([4,3]);polyPath(hexTop(x,z,0.8,0.01));ctx.strokeStyle=FAC[cl.fac].color;ctx.lineWidth=markW(0.1);ctx.stroke();ctx.restore()}}
     if(isCentreWall(q,r)&&isHeart(q,r)&&!GLON){polyPath(top);ctx.fillStyle='rgba(8,10,16,.55)';ctx.fill()}// the sealed Heart while the wall stands
-    if(isOutpost(q,r)){const o=flagCol(q,r);const oc=o||'#9aa0aa';polyPath(hexTop(x,z,0.97,0));ctx.fillStyle=hexA(oc,o?0.32:0.14);ctx.fill();ctx.save();ctx.setLineDash([3,2]);polyPath(hexTop(x,z,0.84,0));ctx.strokeStyle=oc;ctx.lineWidth=Math.max(1.5,CAM.S*0.08);ctx.stroke();ctx.restore()}
+    if(isOutpost(q,r)){const o=flagCol(q,r);const oc=o||'#9aa0aa';polyPath(hexTop(x,z,0.97,0));ctx.fillStyle=hexA(oc,o?0.32:0.14);ctx.fill();ctx.save();ctx.setLineDash([3,2]);polyPath(hexTop(x,z,0.84,0));ctx.strokeStyle=oc;ctx.lineWidth=markW(0.08,1.5);ctx.stroke();ctx.restore()}
     if(hl.aim.has(k)){const on=G.aim&&G.aim[0]===q&&G.aim[1]===r;polyPath(top);ctx.fillStyle=on?'rgba(255,243,196,.4)':`rgba(232,184,78,${0.2+0.1*flick})`;ctx.fill();
-      polyPath(hexTop(x,z,on?0.88:0.78,0));ctx.strokeStyle=on?'#fff3c4':'rgba(232,184,78,.95)';ctx.lineWidth=Math.max(1.5,CAM.S*(on?0.12:0.08));ctx.stroke()}
-    if(hl.moves.has(k)){const mv=hl.moves.get(k);if(mv.run&&!hl.ghost){/* v340: the run's own bright outline, under the dot (a danger hex keeps its red dot and its number on top) */polyPath(hexTop(x,z,0.86,0));ctx.save();ctx.lineJoin='round';ctx.strokeStyle=RUN_SIGN.edge;ctx.lineWidth=Math.max(3.5,CAM.S*0.14);ctx.stroke();ctx.strokeStyle=RUN_SIGN.col;ctx.lineWidth=Math.max(2,CAM.S*0.07);ctx.stroke();ctx.restore()}
-      if(hl.ghost)groundRing(x,z,0.24,focusCol,2);
-      else{const dz=dangerHexes();groundRing(x,z,mv.run?0.15:0.24,'#0b0e14',1.5,mv.gate?'#12d69a':mv.pilot!=null?'#ff6ec7':mv.merge!=null?'#6a5cff':dz&&dz.has(k)?'#ff6b5b':mv.run?RUN_SIGN.col:'#ece8dd')}}
+      polyPath(hexTop(x,z,on?0.88:0.78,0));ctx.strokeStyle=on?'#fff3c4':'rgba(232,184,78,.95)';ctx.lineWidth=markW(on?0.12:0.08,1.5);ctx.stroke()}
+    if(hl.moves.has(k)){const mv=hl.moves.get(k);if(mv.run&&!hl.ghost){/* v340: the run's own bright outline, under the dot (a danger hex keeps its red dot and its number on top) */polyPath(hexTop(x,z,0.86,0));ctx.save();ctx.lineJoin='round';ctx.strokeStyle=RUN_SIGN.edge;ctx.lineWidth=Math.max(3.5,Math.min(8,CAM.S*0.14));ctx.stroke();ctx.strokeStyle=RUN_SIGN.col;ctx.lineWidth=markW(0.07);ctx.stroke();ctx.restore()}
+      if(hl.ghost)groundRing(x,z,dotR(0.24,MARK.dot),focusCol,2);
+      else{const dz=dangerHexes();groundRing(x,z,mv.run?dotR(0.15,MARK.run):dotR(0.24,MARK.dot),'#0b0e14',1.5,mv.gate?'#12d69a':mv.pilot!=null?'#ff6ec7':mv.merge!=null?'#6a5cff':dz&&dz.has(k)?'#ff6b5b':mv.run?RUN_SIGN.col:'#ece8dd')}}
   }
   // bold gold border around the whole Heart so it never reads as ordinary ground
-  if(!(G.realm&&typeof fallPre==='function'&&fallPre())&&!window.INTRO_ON&&!(G.realm&&landOn()&&typeof storyBeast==='function'&&storyBeast()))/* v314: not across the standing city's wall in the opening film; v331: nor while the Beast lies on the city (the wall and the Beast show the place; the line zigzagged across the wall model) */{ctx.strokeStyle='#ffd766';ctx.lineWidth=Math.max(2,CAM.S*0.09);ctx.lineCap='round';
+  if(!(G.realm&&typeof fallPre==='function'&&fallPre())&&!window.INTRO_ON&&!(G.realm&&landOn()&&typeof storyBeast==='function'&&storyBeast()))/* v314: not across the standing city's wall in the opening film; v331: nor while the Beast lies on the city (the wall and the Beast show the place; the line zigzagged across the wall model) */{ctx.strokeStyle='#ffd766';ctx.lineWidth=markW(0.09);ctx.lineCap='round';
    for(const [q,r] of ringCells()){if(!isHeart(q,r))continue;const [x,z]=world(q,r);const p=hexTop(x,z,0.985,0);
      for(let i=0;i<6;i++){const nq=q+[1,0,-1,-1,0,1][i],nr=r+[0,1,1,0,-1,-1][i];if(isHeart(nq,nr))continue;ctx.beginPath();ctx.moveTo(p[i][0],p[i][1]);ctx.lineTo(p[(i+1)%6][0],p[(i+1)%6][1]);ctx.stroke()}}}
-  {polyPath(hexTop(0,0,0.97,0));ctx.fillStyle='rgba(255,236,160,.55)';ctx.fill();polyPath(hexTop(0,0,0.88,0));ctx.strokeStyle='#fff3c4';ctx.lineWidth=Math.max(2,CAM.S*0.1);ctx.stroke();
+  {polyPath(hexTop(0,0,0.97,0));ctx.fillStyle='rgba(255,236,160,.55)';ctx.fill();polyPath(hexTop(0,0,0.88,0));ctx.strokeStyle='#fff3c4';ctx.lineWidth=markW(0.1);ctx.stroke();
    if(!unitAt(0,0)&&!GLON){const [a,b]=proj(0,0,0);ctx.save();ctx.translate(a,b);ctx.scale(1,Math.cos(CAM.tilt));drawIcon(ctx,'crown',0,0,CAM.S*1.1,'#b8860b','#fff');ctx.restore()}}
-  {const [x,z]=[0,0];polyPath(hexTop(x,z,0.45,0));ctx.strokeStyle=G.holder!==null?teamColor(G.holder):'rgba(232,184,78,.9)';ctx.lineWidth=Math.max(1,CAM.S*0.06);ctx.stroke()}
+  {const [x,z]=[0,0];polyPath(hexTop(x,z,0.45,0));ctx.strokeStyle=G.holder!==null?teamColor(G.holder):'rgba(232,184,78,.9)';ctx.lineWidth=markW(0.06,1);ctx.stroke()}
   // Gravity Wells: area, border, vortex and arrows on the ground, under the figures (ui.js drawWellsWith)
   drawWellsWith((q,r,ox,oy)=>{const [x,z]=world(q,r);const p=proj(x+ox,z+oy,0.012);return [p[0],p[1]]},CAM.S,now,false);
   drawSpringWith((q,r,ox,oy)=>{const [x,z]=world(q,r);const p=proj(x+ox,z+oy,0.012);return [p[0],p[1]]},CAM.S,now);
@@ -8918,8 +8923,8 @@ function draw3D(now){
     if(u.kind==='prop'){drawProp3D(u.feat,x,z,sx,sy,s,c,u,now);continue}
     if(u.beast&&fallPre())continue;/* v116: not there until it lands */
     if(u.beast){drawBeast3D(u,pts,x,z,sx,sy,now);queueStatusBadges(ctx,u,sx,sy-CAM.S*0.6,CAM.S*0.5,CAM.S*0.5);continue}
-    if(u.cityWall){const tall=u.cityWall==='city'&&GLON&&typeof LANDM!=='undefined'&&!!LANDM.wallM;const [tx,ty]=proj(x,z,tall?3.4:0.95);/* v339: the standing city wall is 3.2 tall: its HP pill sits above the merlons, not on the wall's face */if(u.hp<u.maxhp&&typeof wallPill==='function')wallPill(ctx,u,tx,ty,CAM.S*0.5);if(hl.atk.has(u.id))groundRing(x,z,0.8,'#ff6161',Math.max(2,CAM.S*0.1));drawnUnits.push(tall?{u,rect:[sx-0.8*CAM.S,Math.min(proj(x,z,3.2)[1],sy-CAM.S*0.9),sx+0.8*CAM.S,sy+0.4*CAM.S],cell:[u.q,u.r],low:1}:{u,rect:[sx-0.6*CAM.S,sy-CAM.S*0.9,sx+0.6*CAM.S,sy+0.4*CAM.S],cell:[u.q,u.r]});continue}/* v194: a breakable wall keeps its look; v339: the tall wall is pressed on its whole face (low: any unit under the same press wins, so a unit behind the wall is still picked) */
-    if(u.monster&&GLON){const top=glUnit(u,pts,x,z,now,false);if(window.INTRO_ON)continue;/* v255: no badges or health pills in the film */const [tx,ty]=proj(x,z,top+0.15);drawMonster2D(ctx,u,tx,ty-CAM.S*0.32,CAM.S*0.5,now);queueStatusBadges(ctx,u,sx,sy-CAM.S*0.5,CAM.S*0.4,CAM.S*0.45);
+    if(u.cityWall){const tall=u.cityWall==='city'&&GLON&&typeof LANDM!=='undefined'&&!!LANDM.wallM;const [tx,ty]=proj(x,z,tall?3.4:0.95);/* v339: the standing city wall is 3.2 tall: its HP pill sits above the merlons, not on the wall's face */if(u.hp<u.maxhp&&typeof wallPill==='function')wallPill(ctx,u,tx,ty,Math.min(33,CAM.S*0.5));if(hl.atk.has(u.id))groundRing(x,z,0.8,'#ff6161',Math.max(2,CAM.S*0.1));drawnUnits.push(tall?{u,rect:[sx-0.8*CAM.S,Math.min(proj(x,z,3.2)[1],sy-CAM.S*0.9),sx+0.8*CAM.S,sy+0.4*CAM.S],cell:[u.q,u.r],low:1}:{u,rect:[sx-0.6*CAM.S,sy-CAM.S*0.9,sx+0.6*CAM.S,sy+0.4*CAM.S],cell:[u.q,u.r]});continue}/* v194: a breakable wall keeps its look; v339: the tall wall is pressed on its whole face (low: any unit under the same press wins, so a unit behind the wall is still picked) */
+    if(u.monster&&GLON){const top=glUnit(u,pts,x,z,now,false);if(window.INTRO_ON)continue;/* v255: no badges or health pills in the film */const [tx,ty]=proj(x,z,top+0.15);{const ms=Math.min(MARK.badge,CAM.S*0.5);drawMonster2D(ctx,u,tx,ty-ms*1.15,ms,now)}queueStatusBadges(ctx,u,sx,sy-CAM.S*0.5,CAM.S*0.4,CAM.S*0.45);
       if(hl.atk.has(u.id))groundRing(x,z,0.8,'#ff6161',Math.max(2,CAM.S*0.1));drawnUnits.push({u,rect:[sx-0.6*CAM.S,ty-CAM.S*0.9,sx+0.6*CAM.S,sy+0.4*CAM.S],cell:[u.q,u.r]});continue}
     if(u.monster){const crate=u.monster==='crate',top=hexTop(x,z,0.6,crate?0.45:0.3),bot=hexTop(x,z,0.6,0);
       for(let i=0;i<6;i++){const j=(i+1)%6,na=Math.PI/180*(60*i),nz=Math.cos(na)*s+Math.sin(na)*c;if(nz<=0)continue;polyPath([top[i],top[j],bot[j],bot[i]]);ctx.fillStyle=mix(crate?'#6b4423':'#2a2140','#000000',0.4-0.3*nz);ctx.fill()}
@@ -8941,12 +8946,12 @@ function draw3D(now){
     const col=FAC[P(u.owner).fac].color,big=u.size===2,sc=big?1.35:1;
     const spent=u.owner===cur&&u.moved&&u.acted,home=onHome(u);
     // ground markers under the figure
-    if(hl.atk.has(u.id)){const fl=0.5+0.5*Math.sin(now/200);for(const [px2,pz2] of pts){polyPath(hexTop(px2,pz2,0.96,0.012));ctx.fillStyle=`rgba(255,70,70,${0.3+0.18*fl})`;ctx.fill();ctx.strokeStyle='#ff6161';ctx.lineWidth=Math.max(2.5,CAM.S*0.1);ctx.stroke()}}
-    if(hl.hitIds.has(u.id))for(const [px2,pz2] of pts)groundRing(px2,pz2,0.82,null,0,'rgba(255,170,60,.55)');
-    if(G.sel===u.id)for(const [px2,pz2] of pts)groundRing(px2,pz2,0.8,'#ffffff',2.5);
+    if(hl.atk.has(u.id)){const fl=0.5+0.5*Math.sin(now/200);for(const [px2,pz2] of pts){polyPath(hexTop(px2,pz2,0.96,0.012));ctx.fillStyle=`rgba(255,70,70,${0.3+0.18*fl})`;ctx.fill();ctx.strokeStyle='#ff6161';ctx.lineWidth=Math.max(2.5,Math.min(5,CAM.S*0.1));ctx.stroke()}}
+    if(hl.hitIds.has(u.id))for(const [px2,pz2] of pts)groundRing(px2,pz2,0.82*MARK.ring,null,0,'rgba(255,170,60,.55)');
+    if(G.sel===u.id)for(const [px2,pz2] of pts)groundRing(px2,pz2,0.8*MARK.ring,'#ffffff',2.5);
     // Defender Barrier (v25): a faint golden ring on the ground around the piece and around its emblem
     const bar=hasBarrier(u),bk=0.5+0.5*Math.sin(now/520+u.id);
-    if(bar){ctx.save();ctx.shadowColor='#ffd766';ctx.shadowBlur=8;for(const [px2,pz2] of pts)groundRing(px2,pz2,0.9,`rgba(255,215,102,${0.5+0.3*bk})`,Math.max(2,CAM.S*0.08));ctx.restore()}
+    if(bar){ctx.save();ctx.shadowColor='#ffd766';ctx.shadowBlur=8;for(const [px2,pz2] of pts)groundRing(px2,pz2,0.9*MARK.ring,`rgba(255,215,102,${0.5+0.3*bk})`,Math.max(2,CAM.S*0.08));ctx.restore()}
     let headY,baseTop;const [hx]=proj(0,0,0);const face=hx>=sx?1:-1;const fk=FIG_K();
     if(GLON){const top=glUnit(u,pts,x,z,now,spent);headY=proj(x,z,top+0.1)[1];baseTop=proj(x,z,0.17)[1];if(window.INTRO_ON)continue}
     else{
@@ -8959,8 +8964,8 @@ function draw3D(now){
     if(u.st&&u.st.stealth){ctx.save();ctx.globalAlpha*=0.4}// stealth: a faint, ghostly miniature
     headY=drawMini(u,sx,baseTop+0.14*CAM.S*Math.sin(CAM.tilt)*sc*fk,sc*fk,col,spent,face);if(u.st&&u.st.stealth)ctx.restore()}
     {const fh=Math.max(CAM.S*0.3,(baseTop-headY)/2);drawStatusFX(ctx,u,sx,headY+fh,CAM.S*0.34*sc*Math.min(fk,1.4),fh*1.02,now);queueStatusBadges(ctx,u,sx,headY+fh,CAM.S*0.34*sc*Math.min(fk,1.4),fh*1.02)}// v27 status overlays on the miniature
-    if(u.mt==='fly'){groundRing(x,z,0.72,hexA(col,.7),1.5)}
-    if(hl.atk.has(u.id)){for(const [px2,pz2] of pts){groundRing(px2,pz2,0.84,'#ff6161',Math.max(2,CAM.S*0.1));const [a,b]=proj(px2,pz2,0);ctx.strokeStyle='#ff6161';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(a,b-CAM.S*1.5);ctx.lineTo(a,b-CAM.S*1.22);ctx.stroke()}}
+    if(u.mt==='fly'){groundRing(x,z,0.72*MARK.ring,hexA(col,.7),1.5)}
+    if(hl.atk.has(u.id)){for(const [px2,pz2] of pts){groundRing(px2,pz2,0.84*MARK.ring,'#ff6161',Math.max(2,CAM.S*0.1));const [a,b]=proj(px2,pz2,0);ctx.strokeStyle='#ff6161';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(a,b-CAM.S*1.5);ctx.lineTo(a,b-CAM.S*1.22);ctx.stroke()}}
     // emblem token above the head: the unit's picture, plus how it moves
     // v42: with real 3D figures the emblem only needs to say whose piece it is: smaller, and capped so it never grows past ~15 px when zoomed in
     const er=GLON?Math.max(7,Math.min(WIDE()?17:15,CAM.S*0.3*(big?1.15:1))):Math.max(8,CAM.S*(WIDE()?0.46:0.44)*(big?1.15:1)),ey=headY-er-2;
@@ -8987,9 +8992,9 @@ function draw3D(now){
   for(const w of G.wells||[]){const [x,z]=world(w.q,w.r);const p=proj(x+0.5*s+0.55*c,z+0.5*c-0.55*s,0);wellBadge(p[0],p[1],CAM.S,w)}// turns left, in front of the centre hex, above the figures
   if(GLON)glRender();
   flushStatusBadges();drawVFX(now);if(typeof uxDraw==='function')uxDraw(now);
-  fxs=fxs.filter(f=>now-f.t0<1000);
-  for(const f of fxs){const t=(now-f.t0)/1000;const [wx,wz]=world(f.q,f.r);const [x,y]=proj(wx,wz,1.3+t*0.8);
-    ctx.globalAlpha=1-t;ctx.font=`800 ${Math.max(12,CAM.S*0.7)}px Oxanium, sans-serif`;ctx.textAlign='center';ctx.textBaseline='middle';
+  fxs=fxs.filter(f=>now-f.t0<(f.ms||1000));
+  for(const f of fxs){const t=(now-f.t0)/1000;const [wx,wz]=world(f.q,f.r);if(t<0)continue;/* v342: a staged number stands (f.ms) and fades only at its end; beside the health badge in a close shot (f.side), a second one of the same unit under it (f.row) */const T=f.ms?Math.min(1,t*1000/f.ms):t,zn=Math.max(12,Math.min(MARK.num,CAM.S*0.7)),z=zn*(String(f.text).length>5?0.58:1)/* a word is smaller than a number: words of neighbours covered each other */;let [x,y]=f.side?proj(wx,wz,f.side):proj(wx,wz,1.1+Math.min(t,0.7)*0.8);if(f.side)x+=MARK.badge+12;y+=(f.row||0)*zn*1.05;/* every row is a NUMBER high: a small word ('+1 charge') used to climb onto the '-1' above it */
+    ctx.globalAlpha=f.ms?Math.min(1,(1-T)*4):1-t;ctx.font=`800 ${z}px Oxanium, sans-serif`;ctx.textAlign=f.side?'left':'center';ctx.textBaseline='middle';
     ctx.lineWidth=3;ctx.strokeStyle='#0b0e14';ctx.strokeText(f.text,x,y);ctx.fillStyle=f.color;ctx.fillText(f.text,x,y);ctx.globalAlpha=1}
 }
 function drawProp3D(f,x,z,sx,sy,s,c,p,now){
@@ -9025,7 +9030,7 @@ function drawBeast3D(u,pts,x,z,sx,sy,now){const big=pts.length>3;pts=beastHull(p
   if(window.GLON_NOW){const top=glUnit(u,pts,x,z,now,false);if(window.INTRO_ON)return;const f=GL.figs.get(u.id+'|'+u.name+'|monster|');if(f&&f.userData.model){// v82b: the real Beast model stands on the hexes; only the ring, the HP bar and the name are drawn here
     if(hit||G.inspect===u.id){ctx.save();const base=pts.map(([a,b])=>proj(a,b,0));ctx.beginPath();base.forEach(([a,b],i)=>i?ctx.lineTo(a,b):ctx.moveTo(a,b));ctx.closePath();ctx.strokeStyle=hit?'#ffaa3c':'#ffffff';ctx.lineWidth=Math.max(2,S*0.12);ctx.stroke();ctx.restore()}
     if(hl.atk.has(u.id))for(const [a,b] of pts)groundRing(a,b,0.84,'#ff6161',Math.max(2,S*0.1));
-    const [hx,hy]=proj(x,z,top+0.3);const bw=S*2.2,bh=Math.max(4,S*0.2),bx0=hx-bw/2,by0=hy,pct=Math.max(0,u.hp/u.maxhp);ctx.save();
+    const [hx,hy]=proj(x,z,top+0.3);const SB=Math.min(66,CAM.S)*(big?2.4:1),bw=SB*2.2,bh=Math.max(4,SB*0.2),bx0=hx-bw/2,by0=hy,pct=Math.max(0,u.hp/u.maxhp);ctx.save();
     ctx.fillStyle='#0b0e14';ctx.fillRect(bx0-1.5,by0-1.5,bw+3,bh+3);ctx.fillStyle=pct>.5?'#b06bff':pct>.25?'#e8b84e':'#ff6161';ctx.fillRect(bx0,by0,bw*pct,bh);
     const fz=Math.min(19,Math.max(11,S*0.3));ctx.font=`800 ${fz}px Oxanium, sans-serif`;ctx.textAlign='center';ctx.textBaseline='middle';ctx.lineWidth=3;ctx.strokeStyle='#0b0e14';const tx=`Rift Beast ${Math.ceil(u.hp)}/${u.maxhp}`;ctx.strokeText(tx,hx,by0-fz*0.85);ctx.fillStyle='#f2e6ff';ctx.fillText(tx,hx,by0-fz*0.85);ctx.restore();return}}
   const base=pts.map(([a,b])=>proj(a,b,0));
@@ -9042,7 +9047,7 @@ function drawBeast3D(u,pts,x,z,sx,sy,now){const big=pts.length>3;pts=beastHull(p
   for(const s2 of [-1,1]){ctx.beginPath();ctx.ellipse(sx+s2*rx*0.3,cy-ry*0.3,S*0.14,S*0.08,s2*0.35,0,7);ctx.fillStyle='#fff36b';ctx.shadowColor='#fff36b';ctx.shadowBlur=S*0.5;ctx.fill();ctx.shadowBlur=0}
   ctx.beginPath();ctx.moveTo(sx-rx*0.35,cy+ry*0.15);for(let i=0;i<=6;i++)ctx.lineTo(sx-rx*0.35+i*rx*0.117,cy+ry*(i%2?0.38:0.15));ctx.strokeStyle='#f2e6ff';ctx.lineWidth=Math.max(1.2,S*0.06);ctx.stroke();
   if(hl.atk.has(u.id))for(const [a,b] of pts)groundRing(a,b,0.84,'#ff6161',Math.max(2,S*0.1));
-  const bw=S*2.2,bh=Math.max(4,S*0.2),bx0=sx-bw/2,by0=cy-ry*1.95,pct=Math.max(0,u.hp/u.maxhp);
+  const SB=Math.min(66,CAM.S)*(big?2.4:1),bw=SB*2.2,bh=Math.max(4,SB*0.2),bx0=sx-bw/2,by0=cy-ry*1.95,pct=Math.max(0,u.hp/u.maxhp);
   ctx.fillStyle='#0b0e14';ctx.fillRect(bx0-1.5,by0-1.5,bw+3,bh+3);ctx.fillStyle=pct>.5?'#b06bff':pct>.25?'#e8b84e':'#ff6161';ctx.fillRect(bx0,by0,bw*pct,bh);
   ctx.font=`900 ${Math.max(10,S*0.5)}px Oxanium, sans-serif`;ctx.textAlign='center';ctx.textBaseline='middle';ctx.lineWidth=3;ctx.strokeStyle='#0b0e14';const tx=`Rift Beast ${Math.ceil(u.hp)}/${u.maxhp}`;ctx.strokeText(tx,sx,by0-S*0.35);ctx.fillStyle='#f2e6ff';ctx.fillText(tx,sx,by0-S*0.35);
   ctx.restore();
@@ -9731,9 +9736,9 @@ function glBuildStatics(){
 function glForestOcc(){const FMs=GL.forestMeshes;if(!FMs||!FMs.length)return;const occ=new Set();for(const fm of FMs)for(const t of fm.userData.forest.list){const k=t[5]+','+t[6];if(unitAt(t[5],t[6]))occ.add(k)}const sig=[...occ].sort().join(';');if(sig===GL.forestSig)return;GL.forestSig=sig;
   const o=new THREE.Object3D();for(const fm of FMs){const {sc,y0,list,PH,proxy}=fm.userData.forest;list.forEach((t,i)=>{const k=occ.has(t[5]+','+t[6])?0.45:1;o.position.set(t[0],0.02-y0*sc*k,t[2]);o.rotation.set(0,t[3],0);o.scale.setScalar(sc*k);o.updateMatrix();fm.setMatrixAt(i,o.matrix);
     if(proxy){o.position.set(t[0],0.02+PH*k/2,t[2]);o.rotation.set(0,0,0);o.scale.setScalar(k);o.updateMatrix();proxy.setMatrixAt(i,o.matrix)}});fm.instanceMatrix.needsUpdate=true;if(proxy)proxy.instanceMatrix.needsUpdate=true}GL.dirty=true}
-function glTrees(){glForestOcc();if(!GL.trees||!GL.trees.length)return;let sig='';const occ=new Set();for(const t of GL.trees[0].list){const k=t[9]+','+t[10];if(!occ.has(k)&&unitAt(t[9],t[10]))occ.add(k)}if(landOn()){/* v200: the trees between a unit and the camera step aside too */const c=Math.cos(CAM.az),s=Math.sin(CAM.az);for(const u of G.units){if(u.kind==='wall'&&!u.monster)continue;const [ux,uz]=world(u.q,u.r),z0=ux*s+uz*c;for(const [a,b] of DIRS){const [nx,nz]=world(u.q+a,u.r+b);if(nx*s+nz*c>z0+0.6)occ.add((u.q+a)+','+(u.r+b))}if(sclBig()){const x0=ux*c-uz*s;for(let a=-2;a<=2;a++)for(let b=-2;b<=2;b++){if(Math.abs(a+b)>2)continue;const [nx,nz]=world(u.q+a,u.r+b);if(nx*s+nz*c>z0+1.6&&Math.abs(nx*c-nz*s-x0)<1.7)occ.add((u.q+a)+','+(u.r+b))}}}}sig=[...occ].sort().join(';');
+function glTrees(){glForestOcc();if(!GL.trees||!GL.trees.length)return;let sig='';const occ=new Set();for(const t of GL.trees[0].list){const k=t[9]+','+t[10];if(!occ.has(k)&&unitAt(t[9],t[10]))occ.add(k)}if(landOn()){/* v200: the trees between a unit and the camera step aside too */const c=Math.cos(CAM.az),s=Math.sin(CAM.az);for(const u of G.units){if(u.kind==='wall'&&!u.monster)continue;const [ux,uz]=world(u.q,u.r),z0=ux*s+uz*c;for(const [a,b] of DIRS){const [nx,nz]=world(u.q+a,u.r+b);if(nx*s+nz*c>z0+0.6)occ.add((u.q+a)+','+(u.r+b))}if(sclBig()){const x0=ux*c-uz*s;for(let a=-2;a<=2;a++)for(let b=-2;b<=2;b++){if(Math.abs(a+b)>2)continue;const [nx,nz]=world(u.q+a,u.r+b);if(nx*s+nz*c>z0+1.6&&Math.abs(nx*c-nz*s-x0)<1.7)occ.add((u.q+a)+','+(u.r+b))}}}}const NR=sclBig()&&landOn()?treeNear():null;/* v342 */sig=[...occ].sort().join(';')+(NR?'#'+NR.key:'');
   if(sig===GL.treeSig)return;GL.treeSig=sig;const o=new THREE.Object3D();
-  for(const {m,list} of GL.trees){const aF=sclBig()&&m.geometry.attributes.aF;if(aF){list.forEach((t,i)=>aF.setX(i,occ.has(t[9]+','+t[10])?0.7:0));aF.needsUpdate=true;continue}list.forEach((t,i)=>{let x=t[0],y=t[1],z=t[2],k=1;if(occ.has(t[9]+','+t[10])){const [cx,cz]=world(t[9],t[10]);x=cx+(x-cx)*1.95;z=cz+(z-cz)*1.95;k=0.45;y*=k}
+  for(const {m,list} of GL.trees){const aF=sclBig()&&m.geometry.attributes.aF;if(aF){list.forEach((t,i)=>aF.setX(i,occ.has(t[9]+','+t[10])?0.7:NR&&NR.ask(t[0],t[2])?0.01:0));/* v342: 0.01 = whole, but it may wear a sight window */aF.needsUpdate=true;continue}list.forEach((t,i)=>{let x=t[0],y=t[1],z=t[2],k=1;if(occ.has(t[9]+','+t[10])){const [cx,cz]=world(t[9],t[10]);x=cx+(x-cx)*1.95;z=cz+(z-cz)*1.95;k=0.45;y*=k}
     o.position.set(x,y,z);o.rotation.set(t[6]||0,t[3]||0,t[7]||0);o.scale.set((t[4]||1)*k,(t[5]||t[4]||1)*k,(t[8]||t[4]||1)*k);o.updateMatrix();m.setMatrixAt(i,o.matrix)});m.instanceMatrix.needsUpdate=true}}
 function glMerge(geos){// a tiny merge (positions, normals) for static shapes made of several pieces
   const T=THREE;let n=0;const ps=[],ns=[];for(const g0 of geos){const g=g0.index?g0.toNonIndexed():g0;ps.push(g.attributes.position.array);g.computeVertexNormals();ns.push(g.attributes.normal.array);n+=g.attributes.position.count}
@@ -9853,24 +9858,24 @@ function wings3d(g,kind,y,s,mat){if(!kind)return;const col={hell:'#3a1714',imp:'
    the model once per file (glModel), clones it per piece, scales it to h (scene units, before FIG3D_K) on top of the hex base and swaps it in.
    Without THREE.GLTFLoader (offline, CDN blocked) or if the file fails, the code figure stays. */
 const MODELS={// v78b (owner: 'too small, I want to see the detail'): real models stand about 1.7x taller than the drawn pieces; h = height in scene units before FIG3D_K
-  'Pit Lord':{file:'models/fire_pit-lord.glb',h:3.0},'Imp':{file:'models/fire_imp.glb',h:2.2},
+  'Pit Lord':{file:'models/fire_pit-lord.glb',h:3.8/* v342: a leader stands about 1.3 of his soldiers */},'Imp':{file:'models/fire_imp.glb',h:2.2},
   'Hellhound':{file:'models/fire_hellhound.glb',h:2.2},'Ash Demon':{file:'models/fire_ash-demon.glb',h:3.1}/* v162: the old Phoenix figure stands in until the owner's Ash Demon is modelled */,'Dread Fiend':{file:'models/fire_dread-fiend.glb',h:3.0},
   'Possessor':{file:'models/fire_possessor.glb',h:2.6},'Soul Devourer':{file:'models/fire_soul-devourer.glb',h:2.4},'Brimstone Demon':{file:'models/fire_brimstone-demon.glb',h:3.0}/* v162: placeholder, as above */,
   'Archdemon':{file:'models/fire_archdemon.glb',h:4.2},'Burning Heart':{file:'models/fire_burning-heart.glb',h:1.5},'Storm Herald':{file:'models/ice_storm-herald.glb',h:3.0},'Templar':{file:'models/arcane_templar.glb',h:3.0},'Walking Sanctuary':{file:'models/arcane_walking-sanctuary.glb',h:4.0},/* v322: the seven figures the five main armies still lacked (Tripo, 22 Dec 2026) */
-  'Ice Queen':{file:'models/ice_ice-queen.glb',h:3.0},'Frost Warden':{file:'models/ice_frost-warden.glb',h:2.6},'Rime Mammoth':{file:'models/ice_rime-mammoth.glb',h:3.4},
+  'Ice Queen':{file:'models/ice_ice-queen.glb',h:3.8},'Frost Warden':{file:'models/ice_frost-warden.glb',h:2.6},'Rime Mammoth':{file:'models/ice_rime-mammoth.glb',h:3.4},
   'Gunner':{file:'models/gnomes_gunner.glb',h:1.9},'machine:Cannon Walker':{file:'models/gnomes_cannon-walker.glb',h:3.2},// the owner's 'steampunk dwarf' carries the bazooka and grenades: the Gunner; the mech is its Cannon Walker
   'Second Hand':{file:'models/chrono_second-hand.glb',h:2.8},
   'The Broker':{file:'models/chrono_broker.glb',h:3.1},'Phase Blade':{file:'models/chrono_phase-blade.glb',h:2.6},'Ager':{file:'models/chrono_ager.glb',h:2.8},'Drainer':{file:'models/chrono_drainer.glb',h:2.9},'Echo':{file:'models/chrono_echo.glb',h:2.7},/* v287: the owner's Chrono Syndicate (1 Dec 2026) */
   'Glacier Knight':{file:'models/ice_glacier-knight.glb',h:2.9},'Hailcaller':{file:'models/ice_hailcaller.glb',h:2.6},'Ice Statue':{file:'models/ice_ice-statue.glb',h:2.4},
-  'High Priest':{file:'models/arcane_high-priest.glb',h:3.0},'Seraph':{file:'models/arcane_seraph.glb',h:3.0},'Druid':{file:'models/arcane_druid.glb',h:2.9},'Lightwarden':{file:'models/arcane_lightwarden.glb',h:3.0},'Cleric':{file:'models/arcane_cleric.glb',h:2.8},'Hospitaller':{file:'models/arcane_hospitaller.glb',h:2.9},
-  'Warlord':{file:'models/warband_warlord_rig.glb',h:3.1},'Shield Warlord':{file:'models/warband_warlord_rig.glb',h:3.1},'Blade Warlord':{file:'models/warband_captain.glb',h:3.1},/* v165: the old Warlord and Captain figures stand in for the two brothers until the owner models them *//* v140: the owner's retopologised + rigged Warlord (Tripo); clips come with the next export */'Captain':{file:'models/warband_captain.glb',h:3.0},'Shieldbearer':{file:'models/warband_shieldbearer.glb',h:2.9},'Spearman':{file:'models/warband_spearman.glb',h:2.9},'Swordsman':{file:'models/warband_swordsman.glb',h:3.0},// v83: Priests and Warband complete'Rift Sovereign':{file:'models/rift_rift-sovereign.glb',h:3.2},
+  'High Priest':{file:'models/arcane_high-priest.glb',h:3.8},'Seraph':{file:'models/arcane_seraph.glb',h:3.0},'Druid':{file:'models/arcane_druid.glb',h:2.9},'Lightwarden':{file:'models/arcane_lightwarden.glb',h:3.0},'Cleric':{file:'models/arcane_cleric.glb',h:2.8},'Hospitaller':{file:'models/arcane_hospitaller.glb',h:2.9},
+  'Warlord':{file:'models/warband_warlord_rig.glb',h:3.8},'Shield Warlord':{file:'models/warband_warlord_rig.glb',h:3.8},'Blade Warlord':{file:'models/warband_captain.glb',h:3.8},/* v165: the old Warlord and Captain figures stand in for the two brothers until the owner models them *//* v140: the owner's retopologised + rigged Warlord (Tripo); clips come with the next export */'Captain':{file:'models/warband_captain.glb',h:3.0},'Shieldbearer':{file:'models/warband_shieldbearer.glb',h:2.9},'Spearman':{file:'models/warband_spearman.glb',h:2.9},'Swordsman':{file:'models/warband_swordsman.glb',h:3.0},// v83: Priests and Warband complete'Rift Sovereign':{file:'models/rift_rift-sovereign.glb',h:3.2},
   'Rampart':{file:'models/giants_rampart.glb',h:4.6},'Mountain King':{file:'models/giants_mountain-king.glb',h:4.8},
   'Boulder Hurler':{file:'models/giants_boulder-hurler.glb',h:4.6},'Cliff Breaker':{file:'models/giants_cliff-breaker.glb',h:4.0},'Titan':{file:'models/giants_titan.glb',h:4.8},// v87: all five giants are the owner's living landscapes
   'Lich King':{file:'models/curse_lich-king.glb',h:3.1},'Plague Bearer':{file:'models/curse_plague-bearer.glb',h:2.5},'Grave Knight':{file:'models/curse_grave-knight.glb',h:2.9},'Bell Wraith':{file:'models/curse_bell-wraith.glb',h:2.6},'Banshee':{file:'models/curse_banshee.glb',h:2.6},'Grave Leech':{file:'models/curse_grave-leech.glb',h:2.3},'Bog Hag':{file:'models/curse_bog-hag.glb',h:2.5},'Ghoul':{file:'models/curse_ghoul.glb',h:1.6},/* v277: the owner's Pale Covenant (30 Nov 2026); the Banshee and the Grave Leech are still code figures */
   'Valley Brute':{file:'models/camps_valley-brute.glb',h:2.0},/* v116: the owner's mossy war beast */
   'Spring Warden':{file:'models/camps_spring-warden.glb',h:2.3},/* v124: the owner's fountain golem */
   'Elder Drake':{file:'models/camps_mine-wyrm.glb',h:3.3},/* v328 THE MINE WYRM (owner 23 Dec 2026: "a dragon that looks like a snake of the earth, not necessarily with wings"; he approved the picture before the model was made): one long serpent body, a horned head on a raised neck, a vein of gold down the back. It is long: about three and a half hexes. The first try (v326) was a ring; the winged models/camps_elder-drake.glb is no longer used */'Wanderer':{file:'models/camps_wanderer.glb',h:3.6},'Old God':{file:'models/camps_wanderer.glb',h:3.8},'Rift Spawn':{file:'models/camps_rift-beast.glb',h:2.2},/* v98: the small Rift Beast as its spawn, the Wanderer as the Old God */
-  'Rift Beast':{file:()=>G&&G.realm?'models/camps_rift-beast-city.glb':'models/camps_rift-beast.glb',h:()=>G&&G.realm?7.5:3.8}};// v82c (owner): on the Realm the Beast sprawled over the ruined city, elsewhere the creature alone// v82b: the Beast; on the Realm its body is scaled to sprawl over the whole Heart// v82: Frost, Priests, Rift, Giants leaders and the Realm's monsters
+  'Rift Beast':{file:()=>G&&G.realm?'models/camps_rift-beast-city.glb':'models/camps_rift-beast.glb',h:()=>G&&G.realm?9.375:4.75/* v342: goes through FIG3D_K too: it keeps its own size */}};// v82c (owner): on the Realm the Beast sprawled over the ruined city, elsewhere the creature alone// v82b: the Beast; on the Realm its body is scaled to sprawl over the whole Heart// v82: Frost, Priests, Rift, Giants leaders and the Realm's monsters
 const BASE_MODELS={fire:{file:'models/fire_base-hellgate.glb',h:4.6},ice:{file:'models/ice_base-glacier-keep.glb',h:5.0},warband:{file:'models/warband_base-iron-keep.glb',h:4.8},arcane:{file:'models/arcane_base-sun-temple.glb',h:5.2},giants:{file:'models/giants_base-waking-pits.glb',h:2.6,w:6.5}};// v87: Sun Temple and the Waking Pits (a flat diorama: capped by width, not height)
 /* v83b FOREST MODEL (owner's forest diorama): one instanced copy per forest hex, scaled to the hex, replacing the code trees; a copy shrinks
    to 0.45 while a unit stands in that forest (the old 'trees step aside' feel). Loaded once; until it arrives (or without it) the code trees stay. */
@@ -9998,7 +10003,7 @@ function buildFigure0(u,fac){
   if(L.sparks){const o=gMesh(G3.oct(0.05),glowMat('#ff6ec7'),0.2,g.userData.top,-0.1);g.add(o);g.userData.bob.push(o)}
   const FS=figK();for(const ch of g.children){if(ch.userData.base)continue;ch.position.set(ch.position.x*FS,B+(ch.position.y-B)*FS,ch.position.z*FS);ch.scale.multiplyScalar(FS)}
   g.userData.top=B+(g.userData.top-B)*FS;return glCompact(g)}
-const FIG3D_K=0.85;// v44 (owner: bigger hexes RELATIVE to the units): pieces sit inside their hex with ground around them; was 1.15 (v42), 1.3 before// v42: was 1.3; a little shorter so a crowd of pieces hides fewer of its neighbours// miniatures stand taller than their hex base, like the 2D figures did (FIG_K)
+const FIG3D_K=0.68;// v342 THE SCALE (his BUILD, 29 Dec 2026: hexes 1.5, figures 1.2 of that = 0.8 of the size until now; art/hex-scale/RECIPE.md): was 0.85 // v44 (owner: bigger hexes RELATIVE to the units): pieces sit inside their hex with ground around them; was 1.15 (v42), 1.3 before// v42: was 1.3; a little shorter so a crowd of pieces hides fewer of its neighbours// miniatures stand taller than their hex base, like the 2D figures did (FIG_K)
 // merge every part that never moves into one mesh per material: a giant drops from ~90 draw calls to ~10
 function glCompact(g){const T=THREE,ud=g.userData,keep=new Set([...ud.bob,...ud.wings]);if(ud.spin)keep.add(ud.spin);
   g.updateMatrixWorld(true);const groups=new Map(),kept=[];
@@ -10137,7 +10142,7 @@ function glFrame(){
   glPace();
   if(GL.game!==G){GL.game=G;GL.sig='';GL.terrSig='';GL.resLock=false;GL.resUp=false;for(const f of GL.figs.values()){GL.scene.remove(f);(f.userData.own||[]).forEach(x=>x.dispose())}GL.figs.clear()}
   glForestLoad();if(G.realm){glCityWallLoad();glCityLoad();if(landOn()){landModelsLoad();wallPartsLoad();landWindowTick();wallWindowTick()}if(GL.tick%10===0)landLoot()}
-  if(GL.tick%15===1||!GL.sig){const s=glStaticSig();if(s!==GL.sig){GL.sig=s;LANDC.clear();glBuildTiles();landBuild();glBuildStatics();glChunk(GL.statics);glPlinth();glProps();if(GL.props)GL.props.userData.cullOK=1;glSunFit();GL.terrSig='';glNoCull(GL.scene)}
+  if(GL.tick%15===1||!GL.sig){const s=glStaticSig();if(s!==GL.sig){GL.sig=s;GL.landN=(GL.landN||0)+1;LANDC.clear();glBuildTiles();landBuild();glBuildStatics();glChunk(GL.statics);glPlinth();glProps();if(GL.props)GL.props.userData.cullOK=1;glSunFit();GL.terrSig='';glNoCull(GL.scene)}
     const t=glTerrSig();if(t!==GL.terrSig){GL.terrSig=t;glPaintTiles();landPaint();glBuildTerrDeco();glNoCull(GL.terrDeco);if(typeof glAmbientBuild==='function')glAmbientBuild()}}
   glThroneTick();
   if(GL.tick%6===0)glTrees();landLodTick();
@@ -10154,7 +10159,7 @@ function glUnit(u,pts,x,z,now,spent){
   else{// face the viewer, turned a little toward the centre of the board
     let fx=s,fz=c;const d=Math.hypot(x,z);if(d>0.5){fx+=-x/d*0.55;fz+=-z/d*0.55}fig.rotation.y=Math.atan2(fx,fz)}
   const t=now/1000+fig.userData.ph,ud=fig.userData;
-  const lift=ud.hover?0.25+0.08*Math.sin(t*2.2):0;
+  const lift=ud.hover?0.2+0.064*Math.sin(t*2.2):0;
   if(ud.hover)for(const ch of fig.children)if(!ch.userData.base)ch.position.y=(ch.userData.y0!==undefined?ch.userData.y0:(ch.userData.y0=ch.position.y))+lift;
   for(const o of ud.bob){if(o.userData.by===undefined)o.userData.by=o.position.y;o.position.y=o.userData.by+0.06*Math.sin(t*2.6+o.position.x*3);o.rotation.y=t*0.6}
   for(const w of ud.wings){w.rotation.y=w.userData.flap*(0.5+0.25*Math.sin(t*(ud.hover?7:2.5)))}
@@ -10168,13 +10173,13 @@ function glUnit(u,pts,x,z,now,spent){
 function glMats(ud,fig){if(!ud.mats){ud.mats=[];fig.traverse(m=>{if(m.isMesh&&m.material&&m.material.emissive){ud.mats.push(m.material)}})}return ud.mats}
 function glMotion(u,fig,ud,now,t,x,z){let y=0,face=null,lean=0,off=[0,0];fig.rotation.order='YXZ';
   const mv=typeof motionOf==='function'?motionOf(u,now):null;
-  if(mv){const ph=(mv.e*mv.n)%1;y+=Math.abs(Math.sin(Math.PI*ph))*(u.size===2?0.12:0.28);face=Math.atan2(mv.dx,mv.dz);lean=0.14;ud.walking=1}
+  if(mv){const ph=(mv.e*mv.n)%1;y+=Math.abs(Math.sin(Math.PI*ph))*(u.size===2?0.096:0.224);/* v342: the hop follows the smaller figure */face=Math.atan2(mv.dx,mv.dz);lean=0.14;ud.walking=1}
   else if(ud.walking){ud.walking=0;if(typeof ANIMS!=='undefined')ANIMS.push({ev:{k:'dust',at:[u.q,u.r]},t0:(typeof ACAM!=='undefined'&&ACAM.v)?ACAM.v:now})}
   ud.walkingNow=!!(u.anim&&u.anim.t0!=null&&now-u.anim.t0<(u.anim.dur||500));/* v140: the rig walks while the piece slides *//* v126c: effects run on the action camera's slowed clock; the real clock drifts ahead of it by ACAM_LAG, and a real-clock stamp gave the dust a negative age (negative ellipse radii that threw every frame and never expired) */
   const L=typeof MOTION!=='undefined'&&MOTION.lunge.get(u.id);if(L){const k=(now-L.t0)/(L.ranged?300:380);if(k>=1||k<0){if(k>=1)MOTION.lunge.delete(u.id)}else{const [tx,tz]=world(L.to[0],L.to[1]);const dx=tx-x,dz=tz-z,d=Math.hypot(dx,dz)||1;const amp=(L.ranged?0.12:0.45)*Math.sin(Math.PI*k);off=[dx/d*amp,dz/d*amp];face=Math.atan2(dx,dz);lean=L.ranged?-0.06:0.2*Math.sin(Math.PI*k)}}
   const H=typeof MOTION!=='undefined'&&MOTION.hit.get(u.id);if(H){const k=(now-H.t0)/320;if(k>=1){MOTION.hit.delete(u.id);for(const m of glMats(ud,fig)){m.emissive.setRGB(0,0,0);m.emissiveIntensity=0}}else if(k>=0){const [fx,fz]=world(H.from[0],H.from[1]);const dx=x-fx,dz=z-fz,d=Math.hypot(dx,dz)||1;const a=0.16*Math.sin(Math.PI*k);off=[off[0]+dx/d*a,off[1]+dz/d*a];lean-=0.12*Math.sin(Math.PI*k);const f=Math.max(0,1-k);for(const m of glMats(ud,fig)){m.emissive.setRGB(0.9*f,0.12*f,0.08*f);m.emissiveIntensity=1}}}
-  const C=typeof MOTION!=='undefined'&&MOTION.cast.get(u.id);if(C){const k=(now-C.t0)/600;if(k>=1)MOTION.cast.delete(u.id);else if(k>=0)y+=0.22*Math.sin(Math.PI*k)}
-  if(u.mt==='fly'&&!mv)y+=0.18+0.08*Math.sin(t*2.1);
+  const C=typeof MOTION!=='undefined'&&MOTION.cast.get(u.id);if(C){const k=(now-C.t0)/600;if(k>=1)MOTION.cast.delete(u.id);else if(k>=0)y+=0.176*Math.sin(Math.PI*k)}
+  if(u.mt==='fly'&&!mv)y+=0.144+0.064*Math.sin(t*2.1);
   fig.position.set(x+off[0],y+landY0(x,z),z+off[1]);if(face!==null)fig.rotation.y=face;
   const br=1+0.014*Math.sin(t*1.7);fig.scale.set(1,br,1);fig.rotation.x=lean;fig.rotation.z=u.size===2?0.025*Math.sin(t*0.8):0;
   return y}
@@ -10259,7 +10264,7 @@ const LAND={smooth:1,water:-0.13,rock:1.25,rockVar:0.55,thicket:0.3,river:-0.32,
 const SCL={fig:0.8,tree:2.0,treeW:1.6,shrub:1.4,rock:3.0,lair:1.5,city:1.4,house:1.5,mill:1.5,ruin:1.25,canyon:1.5};let SCL_ON=false;try{SCL_ON=/[?&]scale=1(&|$)/.test(location.search)||localStorage.getItem('hexmarch.scale')==='1'}catch(e){}
 const SCL_HAZE='#5c6973';/* the colour the world fades into far beyond the board, in place of black */
 function sclOn(){return SCL_ON}
-const SCL_LIVE={tree:2.0,treeW:1.6,shrub:1.4,mill:1.45};/* v326 (owner 23 Dec 2026: "the trees should be bigger, agreed"): the scale test's trees are live for everyone; the rest of the test stays behind its switch */
+const SCL_LIVE={tree:2.5,treeW:1.84,shrub:1.75,mill:1.67};/* v342: the order of heights against the new figures (heights grow, widths hardly: a wide piece stands inside a soldier); was 2.0, 1.6, 1.4, 1.45 *//* v326 (owner 23 Dec 2026: "the trees should be bigger, agreed"): the scale test's trees are live for everyone; the rest of the test stays behind its switch */
 function sclBig(){return true}
 function sclK(n){return SCL_ON?SCL[n]:(SCL_LIVE[n]||1)}
 function figK(){return FIG3D_K*sclK('fig')}
@@ -10277,7 +10282,7 @@ function landCanopyU(m,key){const C=LAND_CANOPY,k=(key||'').replace(/Hi$|Mid$|Fa
 function sclTreeMesh(m,list){if(!sclBig()||!m)return m;const T=THREE;m.geometry=landGeoShare(m.geometry);m.geometry.setAttribute('aF',new T.InstancedBufferAttribute(new Float32Array(list.length),1));const mat=m.material.clone(),CU=landCanopyU(m,GL.cutK);
   mat.onBeforeCompile=sh=>{Object.assign(sh.uniforms,CU);sh.vertexShader='attribute float aF;varying float vF;varying vec2 vCy;uniform vec4 uCn;uniform vec2 uSw;uniform float uWT;\n'+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvF=aF;vCy=vec2(position.y,length(position.xz));\n#ifdef USE_INSTANCING\nif(uSw.x>0.0){float wh=clamp((position.y-uCn.x)/(uCn.y-uCn.x),0.0,1.0),wp=instanceMatrix[3].x*0.37+instanceMatrix[3].z*0.23;wh=wh*wh;transformed.x+=uSw.x*wh*sin(uWT*1.15+wp)+uSw.y*wh*sin(uWT*3.3+position.y*11.0+position.z*9.0+wp);transformed.z+=uSw.x*0.6*wh*sin(uWT*0.83+wp*1.7)+uSw.y*wh*sin(uWT*2.7+position.x*10.0+wp);}\n#endif');
     sh.fragmentShader='varying float vF;varying vec2 vCy;uniform vec4 uCn;uniform vec4 uCs;\n'+sh.fragmentShader.replace('#include <clipping_planes_fragment>','#include <clipping_planes_fragment>\nif(vF>0.0){vec2 p=floor(gl_FragCoord.xy);float i=mod(p.x,2.0)+2.0*mod(p.y,2.0);float t=i<0.5?0.125:i<1.5?0.625:i<2.5?0.875:0.375;if(t<vF)discard;}').replace('#include <color_fragment>','#include <color_fragment>\nif(uCs.w>0.5){float ch=smoothstep(uCn.x,uCn.y,vCy.x),cr=smoothstep(uCn.z,uCn.w,vCy.y);diffuseColor.rgb*=mix(uCs.x,uCs.y,ch)*mix(uCs.z,1.0,max(cr,ch*ch));}')};
-  mat.customProgramCacheKey=()=>'treefade2';m.material=mat;return m}
+  mat.customProgramCacheKey=()=>'treefade2';wallWindow(mat,'tree');/* v342 */m.material=mat;return m}
 function landOn(){if(!(G&&G.realm))return false;try{return localStorage.getItem('hexmarch.land2')!=='0'}catch(e){return true}}/* v207 (owner could not find the switch): the new land is ON by default; the button beside Flat map turns it off */
 /* v314 THE CITY'S HILL (owner 19 Dec 2026: "the city's walls do not sit well on the hill"). The hill was the hexes of the city at one height, smoothed:
    its edge followed the hex outlines, lumps and all, and the wall's flat base hung over the slope. Now the hill is drawn from the wall's own shape:
@@ -10439,7 +10444,7 @@ function oakOn(){return !!(landTreesOn()&&LANDM.oak)}function burntOn(){return !
 function landOakT(tx,gy,tz,rot,tall,q,r){/* tall = a pine's height at this spot (already times the tree scale): an oak is lower and broad */const th=tall*LAND_TREE.oakTall,w=th*LAND_TREE.oakWide*sclK('treeW')/sclK('tree');return [tx,gy+th*0.62,tz,rot,w,th,0,0,w,q,r]}
 function landLowGeo(M){/* a low piece (the bush): one unit wide, standing on y 0 */if(M.lgeo)return M.lgeo;const g=M.geo.clone();g.computeBoundingBox();const b=g.boundingBox,s=1/(Math.max(b.max.x-b.min.x,b.max.z-b.min.z)||1);g.translate(-(b.max.x+b.min.x)/2,-b.min.y,-(b.max.z+b.min.z)/2);g.scale(s,s,s);return M.lgeo=g}
 function landTreeGeo(M){if(M.tgeo)return M.tgeo;const g=M.geo.clone();g.computeBoundingBox();const b=g.boundingBox,s=1.25/((b.max.y-b.min.y)||1);g.translate(-(b.max.x+b.min.x)/2,-b.min.y,-(b.max.z+b.min.z)/2);g.scale(s*LAND_TREE.wide,s,s*LAND_TREE.wide);g.translate(0,-0.62,0);return M.tgeo=g}
-function landModelsLoad(){for(const k in LAND_FILES){if(LANDM[k]!==undefined)continue;LANDM[k]=false;glModel(LAND_FILES[k]).then(src=>{let mesh=null;src.traverse(m=>{if(m.isMesh&&!mesh)mesh=m});if(!mesh)return;src.updateMatrixWorld(true);const geo=mesh.geometry.clone();geo.applyMatrix4(mesh.matrixWorld);if(k==='throne'&&geo.attributes.tangent)geo.deleteAttribute('tangent');/* v321: broken tangents draw a reduced model black */geo.computeBoundingBox();const b=geo.boundingBox;const mat=mesh.material.clone();if(mat.map&&mat.emissive){mat.emissive.set('#ffffff');mat.emissiveMap=mat.map;mat.emissiveIntensity=k==='rubble'?0.12:k==='boulder'||k==='outcrop'||k==='cliff'?0.1:k==='cwall'?LAND_TREE.cwall.glow:k==='throne'?LAND_TREE.throne.glow:k==='minemouth'?0.16:k==='mine'||k==='minedoor'?LAND_TREE.mine.glow:LAND_RUIN.glow[k]!=null?LAND_RUIN.glow[k]:LAND_TREE.keys[k]?LAND_TREE.glow:0.38}if(k==='boulder'&&mat.color)mat.color.set(LAND_TREE.boulderCol);if(k==='outcrop'&&mat.color)mat.color.set(LAND_TREE.outcropCol);if(k==='cliff'&&mat.color)mat.color.set(LAND_TREE.cliff.col);if(k==='cwall'&&mat.color)mat.color.set(LAND_TREE.cwall.col);if(LAND_RUIN.col[k]&&mat.color)mat.color.setRGB(LAND_RUIN.col[k][0],LAND_RUIN.col[k][1],LAND_RUIN.col[k][2]);/* lifts the marble toward the white of the concept art */let mat2=mat;if(LAND_TREE.keys[k]&&LAND_TREE.lambert&&mat.map){/* a tree is drawn a thousand times: the cheap lighting model, as the land has */mat2=new THREE.MeshLambertMaterial({map:mat.map});if(LAND_TREE.glow){mat2.emissive.set('#ffffff');mat2.emissiveMap=mat.map;mat2.emissiveIntensity=k.indexOf('burnt')===0?LAND_TREE.burntGlow:/Hi$|Mid$/.test(k)?LAND_LOD.glow:LAND_TREE.glow}if(k.indexOf('burnt')===0)mat2.color.set(LAND_TREE.burntCol)}LANDM[k]={geo,mat:mat2,w:Math.max(b.max.x-b.min.x,b.max.z-b.min.z)||1,y0:b.min.y,cx:(b.max.x+b.min.x)/2,cz:(b.max.z+b.min.z)/2};glModelIn()}).catch(()=>{})}}
+function landModelsLoad(){for(const k in LAND_FILES){if(LANDM[k]!==undefined)continue;LANDM[k]=false;glModel(LAND_FILES[k]).then(src=>{let mesh=null;src.traverse(m=>{if(m.isMesh&&!mesh)mesh=m});if(!mesh)return;src.updateMatrixWorld(true);const geo=mesh.geometry.clone();geo.applyMatrix4(mesh.matrixWorld);if(k==='throne'&&geo.attributes.tangent)geo.deleteAttribute('tangent');/* v321: broken tangents draw a reduced model black */if(LAND_TALL[k])geo.scale(1,LAND_TALL[k],1);geo.computeBoundingBox();const b=geo.boundingBox;const mat=mesh.material.clone();if(mat.map&&mat.emissive){mat.emissive.set('#ffffff');mat.emissiveMap=mat.map;mat.emissiveIntensity=k==='rubble'?0.12:k==='boulder'||k==='outcrop'||k==='cliff'?0.1:k==='cwall'?LAND_TREE.cwall.glow:k==='throne'?LAND_TREE.throne.glow:k==='minemouth'?0.16:k==='mine'||k==='minedoor'?LAND_TREE.mine.glow:LAND_RUIN.glow[k]!=null?LAND_RUIN.glow[k]:LAND_TREE.keys[k]?LAND_TREE.glow:0.38}if(k==='boulder'&&mat.color)mat.color.set(LAND_TREE.boulderCol);if(k==='outcrop'&&mat.color)mat.color.set(LAND_TREE.outcropCol);if(k==='cliff'&&mat.color)mat.color.set(LAND_TREE.cliff.col);if(k==='cwall'&&mat.color)mat.color.set(LAND_TREE.cwall.col);if(LAND_RUIN.col[k]&&mat.color)mat.color.setRGB(LAND_RUIN.col[k][0],LAND_RUIN.col[k][1],LAND_RUIN.col[k][2]);/* lifts the marble toward the white of the concept art */let mat2=mat;if(LAND_TREE.keys[k]&&LAND_TREE.lambert&&mat.map){/* a tree is drawn a thousand times: the cheap lighting model, as the land has */mat2=new THREE.MeshLambertMaterial({map:mat.map});if(LAND_TREE.glow){mat2.emissive.set('#ffffff');mat2.emissiveMap=mat.map;mat2.emissiveIntensity=k.indexOf('burnt')===0?LAND_TREE.burntGlow:/Hi$|Mid$/.test(k)?LAND_LOD.glow:LAND_TREE.glow}if(k.indexOf('burnt')===0)mat2.color.set(LAND_TREE.burntCol)}if(STAND_WIN.tall.includes(k))wallWindow(mat2);LANDM[k]={geo,mat:mat2,w:Math.max(b.max.x-b.min.x,b.max.z-b.min.z)||1,y0:b.min.y,cx:(b.max.x+b.min.x)/2,cz:(b.max.z+b.min.z)/2};glModelIn()}).catch(()=>{})}}
 function landFlatM(M,f){/* a model squeezed low: its own geometry, the model's material */if(M.flat&&M.flatF===f)return M.flat;const g=M.geo.clone();g.computeBoundingBox();const b=g.boundingBox;g.translate(0,-b.min.y,0);g.scale(1,f,1);g.translate(0,b.min.y*f,0);g.computeVertexNormals();M.flatF=f;return M.flat={geo:g,mat:M.stepMat||(M.stepMat=(()=>{const m=M.mat.clone();m.color=new THREE.Color(LAND_TREE.step.col);return m})()),w:M.w,cx:M.cx,cz:M.cz,y0:M.y0*f,hh:(b.max.y-b.min.y)*f}}
 function landMirror(M){/* v334: the same model seen in a mirror: a second silhouette that no turning of the first one gives */if(M.mir)return M.mir;const g=M.geo.clone();g.scale(-1,1,1);if(g.index){const ix=g.index.array;for(let i=0;i<ix.length;i+=3){const t=ix[i+1];ix[i+1]=ix[i+2];ix[i+2]=t}g.index.needsUpdate=true}else{const n=g.attributes.position.count;for(const nm in g.attributes){const at=g.attributes[nm],sz=at.itemSize,ar=at.array;for(let i=0;i<n;i+=3)for(let c=0;c<sz;c++){const t=ar[(i+1)*sz+c];ar[(i+1)*sz+c]=ar[(i+2)*sz+c];ar[(i+2)*sz+c]=t}}}g.computeBoundingBox();return M.mir=Object.assign({},M,{geo:g,cx:-M.cx,mir:null})}
 function landInst(M,list,k){if(!M||!list.length)return null;const m=new THREE.InstancedMesh(M.geo,M.mat,list.length);const o=new THREE.Object3D();
@@ -10459,7 +10464,9 @@ function landModels(L,WLK){if(landPre()){if(WLK.ruinwall)delete WLK.ruinwall;L.f
    broken houses, some very small pieces... and it must show which are easy to break"). The engine gives every ruined wall a size (u.tier, block 'v326' there):
    big = a GREAT RUIN (10 HP): the stump of a tower, or the ruin of a palace laid along its row of ruins, or the toppled king; mid = a RUINED WALL (8 HP): a ruined
    town house or the old wall piece; small = RUBBLE (5 HP): a low heap of broken marble. Widths in LAND_RUIN (scene units; a hex is 1.73 across, a soldier 2.5 tall). */
-const LAND_RUIN={on:1,fixed:1,mirror:1,lowW:0.08,lowSink:0.14,pool:{big:['rpalace','rtower','rbell','rgate','rshrine','rdome'],mid:['rhouse','ruin','rsmithy'],small:['rubble','rcolumn']},stride:{big:5,mid:1,small:1},long:{rpalace:1,rgate:1},w:{rtower:2.35,rpalace:2.7,rhouse:1.95,ruin:1.75,rubble:1.3,rbell:2.3,rgate:2.7,rshrine:2.3,rdome:2.4,rsmithy:1.95,rcolumn:1.45},tower:2.35,palace:2.7,house:1.95,wall:1.75,heap:1.3,sink:{big:0.2,mid:0.16,small:0.03},h:{small:0.12,mid:0.3,big:0.4},glow:{rtower:0.2,rhouse:0.2,rpalace:0.2,farm2:0.16},col:{rtower:[1.36,1.26,1.06],minemouth:[0.8,0.71,0.6]}};/* v332 one marble, one rock: the tower stump's grey ashlar is lifted to the warm white of the palace and the heaps; the mine mouth's pale grey stone is brought to the brown rock of the mountain it is cut into */
+/* v342: a standing piece grows taller, not wider: the model itself is stretched once where it is loaded */
+const LAND_TALL={farm2:1.15,mill:1.2,rtower:1.12,rhouse:1.12,ruin:1.12,rbell:1.12,rgate:1.12,rshrine:1.12,rdome:1.12,rsmithy:1.12,rcolumn:1.12,rpalace:1.3};
+const LAND_RUIN={on:1,fixed:1,mirror:1,lowW:0.08,lowSink:0.14,pool:{big:['rpalace','rtower','rbell','rgate','rshrine','rdome'],mid:['rhouse','ruin','rsmithy'],small:['rubble','rcolumn']},stride:{big:5,mid:1,small:1},long:{rpalace:1,rgate:1},w:{/* v342: x 1.25, the two long pieces x 1.05 */rtower:2.94,rpalace:2.835,rhouse:2.44,ruin:2.19,rubble:1.625,rbell:2.875,rgate:2.835,rshrine:2.875,rdome:3.0,rsmithy:2.44,rcolumn:1.81},tower:2.35,palace:2.7,house:1.95,wall:1.75,heap:1.3,sink:{big:0.2,mid:0.16,small:0.03},h:{small:0.12,mid:0.3,big:0.4},glow:{rtower:0.2,rhouse:0.2,rpalace:0.2,farm2:0.16},col:{rtower:[1.36,1.26,1.06],minemouth:[0.8,0.71,0.6]}};/* v332 one marble, one rock: the tower stump's grey ashlar is lifted to the warm white of the palace and the heaps; the mine mouth's pale grey stone is brought to the brown rock of the mountain it is cut into */
 function landRuinK(x,z){return Math.round(x*4)+','+Math.round(z*4)}
 function landRuinMap(){const m=new Map();if(!LAND_RUIN.on||!G||!G.realm)return m;for(const u of G.units)if(u.cityWall==='ruin'&&u.hp>0&&u.tier){const [x,z]=world(u.q,u.r);m.set(landRuinK(x,z),u.tier)}return m}
 function landRuinSet(){/* v337: the hexes that were ruined walls when the game began ('q,r'), from the engine's record */const s=new Set();try{if(typeof ruinRecord==='function')for(const a of ruinRecord())s.add(a[0]+','+a[1])}catch(e){}return s}
@@ -10486,7 +10493,7 @@ function landRuins(L,WLK,RT,UP){if(!WLK.ruinwall||!WLK.ruinwall.length)return fa
 /* v326 FARMHOUSES THAT FIT THE FIGURES (owner 23 Dec 2026: "the houses look buried in the ground and their dimensions are completely wrong: smaller than the
    figures and smaller than the trees"). The old farmhouse is low and wide: on a hex (1.73 across) it could never stand taller than a soldier. The new one is tall
    and narrow (two storeys under a steep roof), and it stands only where no unit can: on a thicket hex beside a field or a road, in place of that hex's trees. */
-const LAND_HOUSE={w:2.1,lift:-0.02,p:0.5,minD:12},LANDHS=new Map();
+const LAND_HOUSE={w:2.52/* v342: was 2.1 */,lift:-0.02,p:0.5,minD:12},LANDHS=new Map();
 function landHouseCand(q,r){if(!G.wallLook||G.wallLook[q+','+r]!=='thicket'||featAt(q,r)!=='rock'||hd(q,r,0,0)<LAND_HOUSE.minD||hexRand(q,r,130)>=LAND_HOUSE.p||(G.players||[]).some(p=>p.camp&&hd(q,r,p.camp[0],p.camp[1])<=3))return false;
   let near=0;for(const [a,b] of DIRS){const nq=q+a,nr=r+b;if(inR(nq,nr)&&!featAt(nq,nr)&&(landField(nq,nr)||isRoad(nq,nr)))near++}return near>=1}
 function landHouseAt(q,r){if(!landOn()||!LANDM.farm2)return false;const k=q+','+r;let v=LANDHS.get(k);if(v!==undefined)return v;v=landHouseCand(q,r);
@@ -10496,17 +10503,17 @@ function landHouseRot(q,r){/* the door looks at the open ground */let sx=0,sz=0;
 /* v202: the Rift Totems as models on the land (they vanish when taken) */
 /* v277: the Covenant's graves stand on the land as the owner's tombstone model */
 function landGraves(){const on=landOn()&&LANDM.grave;const list=on?(G.graves||[]):[];const sig=list.map(g=>g.q+','+g.r).join('|')+'#'+(on?1:0);if(sig===GL.graveSig)return;GL.graveSig=sig;
-  if(GL.landGraves){GL.scene.remove(GL.landGraves);GL.landGraves=null}if(!list.length)return;const m=landInst(LANDM.grave,list.map(g=>{const [wx,wz]=world(g.q,g.r);return [wx,landY(wx,wz),wz,((g.q*7+g.r*13)%5-2)*0.22,1.15]}),1);if(m){m.frustumCulled=false;GL.landGraves=m;GL.scene.add(m);GL.dirty=true}}
+  if(GL.landGraves){GL.scene.remove(GL.landGraves);GL.landGraves=null}if(!list.length)return;const m=landInst(LANDM.grave,list.map(g=>{const [wx,wz]=world(g.q,g.r);return [wx,landY(wx,wz),wz,((g.q*7+g.r*13)%5-2)*0.22,0.92]}),1);if(m){m.frustumCulled=false;GL.landGraves=m;GL.scene.add(m);GL.dirty=true}}
 /* v322 THE SUPPLY WAGONS (owner 22 Dec 2026: "yes" to the next Tripo batch; his picture of 9 Nov: "each team has its own kind of wagon bringing supplies"): the Keep's
    supply (loot kind 'supply') is the army's own wagon model on the land (pictures 05 to 09: a war cart, a cage of coals, an ice sledge, a shrine carriage, a stone cart),
    turned the way it last rolled; the 2D wagon icon is drawn only where no model stands (landWagonAt). A wagon is loaded only for an army in the game. */
-const LAND_WAGON={on:1,len:2.3,lenBy:{giants:2.5},glow:0.14,files:{warband:'models/map_wagon-warband.glb',fire:'models/map_wagon-ember.glb',ice:'models/map_wagon-frost.glb',arcane:'models/map_wagon-priests.glb',giants:'models/map_wagon-giants.glb'},turn:{}},LAND_WAGONM={};
+const LAND_WAGON={on:1,len:1.84,lenBy:{giants:2.0},glow:0.14,files:{warband:'models/map_wagon-warband.glb',fire:'models/map_wagon-ember.glb',ice:'models/map_wagon-frost.glb',arcane:'models/map_wagon-priests.glb',giants:'models/map_wagon-giants.glb'},turn:{}},LAND_WAGONM={};
 function landWagon(fac){if(!LAND_WAGON.on||!LAND_WAGON.files[fac])return null;if(LAND_WAGONM[fac]!==undefined)return LAND_WAGONM[fac]||null;LAND_WAGONM[fac]=false;
   glModel(LAND_WAGON.files[fac]).then(src=>{let mesh=null;src.traverse(m=>{if(m.isMesh&&!mesh)mesh=m});if(!mesh)return;src.updateMatrixWorld(true);const geo=mesh.geometry.clone();geo.applyMatrix4(mesh.matrixWorld);if(geo.attributes.tangent)geo.deleteAttribute('tangent');geo.computeBoundingBox();let b=geo.boundingBox;
     if(b.max.z-b.min.z>b.max.x-b.min.x){geo.rotateY(Math.PI/2);geo.computeBoundingBox();b=geo.boundingBox}/* its length lies along x */const k=1/((b.max.x-b.min.x)||1);geo.translate(-(b.max.x+b.min.x)/2,-b.min.y,-(b.max.z+b.min.z)/2);geo.scale(k,k,k);
     const mat=mesh.material.clone();if(mat.map&&mat.emissive){mat.emissive.set('#ffffff');mat.emissiveMap=mat.map;mat.emissiveIntensity=LAND_WAGON.glow}LAND_WAGONM[fac]={geo,mat};GL.lootSig='';GL.dirty=true}).catch(()=>{});return null}
 /* v322: the Priests' relic lying on the ground (loot kind 'reliquary') is the owner's golden star (Tripo, 22 Dec 2026), loaded when a relic first lies there */
-const LAND_RELIC={file:'models/arcane_relic.glb',h:1.5,glow:0.3};let LAND_RELICM;
+const LAND_RELIC={file:'models/arcane_relic.glb',h:1.2,glow:0.3};let LAND_RELICM;
 function landRelicM(){if(LAND_RELICM!==undefined)return LAND_RELICM||null;LAND_RELICM=false;glModel(LAND_RELIC.file).then(src=>{let mesh=null;src.traverse(m=>{if(m.isMesh&&!mesh)mesh=m});if(!mesh)return;src.updateMatrixWorld(true);const geo=mesh.geometry.clone();geo.applyMatrix4(mesh.matrixWorld);if(geo.attributes.tangent)geo.deleteAttribute('tangent');geo.computeBoundingBox();const b=geo.boundingBox,k=1/((b.max.y-b.min.y)||1);geo.translate(-(b.max.x+b.min.x)/2,-b.min.y,-(b.max.z+b.min.z)/2);geo.scale(k,k,k);
   const mat=mesh.material.clone();if(mat.map&&mat.emissive){mat.emissive.set('#ffffff');mat.emissiveMap=mat.map;mat.emissiveIntensity=LAND_RELIC.glow}LAND_RELICM={geo,mat};GL.dirty=true}).catch(()=>{});return null}
 function landRelics(){const T=THREE,list=landOn()?(G.loot||[]).filter(x=>x.kind==='reliquary'&&x.carrier==null&&x.q!=null):[];const M=list.length?landRelicM():null,L=M?list:[];const sig=L.map(x=>x.id+':'+x.q+','+x.r).join('|');if(sig===GL.relicSig)return;GL.relicSig=sig;if(GL.landRelics){GL.scene.remove(GL.landRelics);GL.landRelics=null}GL.relicAt={};if(!L.length){GL.dirty=true;return}
@@ -10519,11 +10526,11 @@ function landWagons(){const T=THREE,on=landOn()&&LAND_WAGON.on,list=on?(G.loot||
     const m=new T.Mesh(M.geo,M.mat);m.scale.setScalar(LAND_WAGON.lenBy[pl.fac]||LAND_WAGON.len);m.position.set(wx,landY(wx,wz),wz);m.rotation.y=Math.atan2(-dz,dx)+(LAND_WAGON.turn[pl.fac]||0);/* local +x points the way it rolls */m.castShadow=innerWidth>=1000;m.receiveShadow=true;g.add(m);GL.wagonAt[x.q+','+x.r]=1}
   GL.landWagons=g;GL.scene.add(g);GL.dirty=true}
 function landLoot(){try{landGraves()}catch(e){}try{landWagons()}catch(e){}try{landRelics()}catch(e){}const on=landOn()&&LANDM.totem;const list=on?(G.loot||[]).filter(x=>x.kind==='totem'&&x.carrier==null):[];const sig=list.map(x=>x.id).join(',')+'|'+(on?1:0);if(sig===GL.lootSig)return;GL.lootSig=sig;
-  if(GL.landLoot){GL.scene.remove(GL.landLoot);GL.landLoot=null}if(!list.length)return;const m=landInst(LANDM.totem,list.map(x=>{const [wx,wz]=world(x.q,x.r);return [wx,landY(wx,wz),wz,0,0.95]}),1);if(m){m.frustumCulled=false;GL.landLoot=m;GL.scene.add(m);GL.dirty=true}}
+  if(GL.landLoot){GL.scene.remove(GL.landLoot);GL.landLoot=null}if(!list.length)return;const m=landInst(LANDM.totem,list.map(x=>{const [wx,wz]=world(x.q,x.r);return [wx,landY(wx,wz),wz,0,0.76]}),1);if(m){m.frustumCulled=false;GL.landLoot=m;GL.scene.add(m);GL.dirty=true}}
 /* v205: a window in the rock. Where the land stands between the camera and a unit, the land is cut away in a round window (solid hole in the middle,
    a dotted rim), so a unit behind a ridge is seen. The test is done per pixel in the land's shader: a pixel of land is cut when it lies on the line of
    sight of a unit (LAND_WIN.L = the direction toward the camera) within LAND_WIN.r of it. */
-const LAND_WIN={r:1.15,max:40,u:null};
+const LAND_WIN={r:1.0/* v342: was 1.15 */,max:40,u:null};
 function landWindow(mat){const U={uWN:{value:0},uWL:{value:new THREE.Vector3(0,1,0)},uWR:{value:LAND_WIN.r},uDet:{value:landDetail()},uB:{value:new THREE.Vector2(1e6,1e6)},uHz:{value:new THREE.Color(sclOn()?SCL_HAZE:'#080a0f')},uHzK:{value:(sclOn()||LAND_SNOW.on)?1:0},uHzD:{value:24},uHzA:{value:7},uWh:{value:LAND_WHEAT.on?1:0},uDim:{value:LAND_SNOW.on?LAND_SNOW.dim:1},uSn:{value:new THREE.Vector3(LAND_SNOW.from*sclK('canyon'),LAND_SNOW.slope,landSnowOn()?LAND_SNOW.k:0)},uG0:{value:landGroundTex(0)},uG1:{value:landGroundTex(1)},uG2:{value:landGroundTex(2)},uG3:{value:landGroundTex(3)},uG4:{value:landGroundTex(4)},uGE:{value:GRND.map(g=>g.tex?1:0)},uGS:{value:GRND.map(g=>g.s)},uGRf:{value:GRND.map(g=>new THREE.Vector3(g.ref[0],g.ref[1],g.ref[2]))},uRk:{value:new THREE.Vector3(LAND_ROCK.con,LAND_ROCK.emb,LAND_ROCK.warp)},uVn:{value:new THREE.Vector4(LAND_ROCK.vs,LAND_ROCK.vl,LAND_ROCK.vw,LAND_ROCK.dark)},uWP:{value:Array.from({length:LAND_WIN.max},()=>new THREE.Vector3())}};LAND_WIN.u=U;LAND_WIN.key='';
   mat.onBeforeCompile=sh=>{Object.assign(sh.uniforms,U);
     sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vWP;attribute float fld;varying float vFld;attribute vec4 gk;attribute float grk;varying vec4 vGk;varying float vGr;varying float vNy;').replace('#include <begin_vertex>','#include <begin_vertex>\nvWP=position;vFld=fld;vGk=gk;vGr=grk;vNy=normal.y;');
@@ -10609,23 +10616,43 @@ function landCityWall(L){L.cwr=[];L.cwp=null;if(!G.realm||landPre()||!LANDM.wall
    camera and a unit, the wall is left out in an upright oval round that unit: all of it in the core (0.66 of the oval), then back to the whole wall at the rim
    through a 4 x 4 pixel pattern. A unit gets a window when its middle, its head or a shoulder is covered. The list is worked out again only when a unit moves,
    the camera turns or the wall changes (the same kind of key as landWindowTick). k = the figures' size against v338's (the probe heights and the oval's centre follow it). */
-const WALL_WIN={on:1,w:1.0,h:1.5,core:0.66,k:1,max:24,U:null,key:''};
-function wallWindow(mat){if(!WALL_WIN.U)WALL_WIN.U={uN:{value:0},uL:{value:new THREE.Vector3(0,1,0)},uR:{value:new THREE.Vector3(1,0,0)},uE:{value:new THREE.Vector2(WALL_WIN.w,WALL_WIN.h)},uC:{value:WALL_WIN.core},uP:{value:Array.from({length:WALL_WIN.max},()=>new THREE.Vector3())}};
-  mat.onBeforeCompile=sh=>{Object.assign(sh.uniforms,WALL_WIN.U);
+const WALL_WIN={on:1,w:1.0,h:1.5,core:0.66,k:1,max:40,U:null,key:''};
+/* v342 ONE WINDOW FOR EVERYTHING THAT STANDS (art/hex-scale/RECIPE.md, section 6). With the taller world a house, a mill, a ruin or a forest between the camera
+   and a unit hides it, so they wear the wall's window too. A window's size follows the unit's own height (uP.w = that height / 2.47, a soldier 0.8), and who gets one
+   is asked of upright drums, one a piece, read from the matrices the game draws (standDrums, standHides). A tree is asked only when it stands where it can
+   hide somebody (treeNear: 0.01 in the attribute that holds the thinning), because the window's loop costs time in every leaf pixel. */
+const STAND_WIN={on:1,tall:['farm2','mill','rtower','rhouse','rpalace','rbell','rgate','rshrine','rdome','rsmithy','rcolumn','ruin'],D:null,DS:-1,keep:null,done:new WeakSet()};
+/* how far in front a tree can still cover a unit: a flat camera (the close shot) looks through trees that stand much farther off */
+const standFar=()=>Math.min(22,Math.max(9,5.5*Math.tan(CAM.tilt)));
+function standDrums(){if(STAND_WIN.D&&STAND_WIN.DS===GL.landN)return STAND_WIN.D;const by=new Map(),pos=g=>g&&g.attributes.position.array;for(const k of STAND_WIN.tall){const M=LANDM[k];if(!M)continue;by.set(pos(M.geo),k);if(M.mir)by.set(pos(M.mir.geo),k)}
+  const o=[],m4=new THREE.Matrix4(),p=new THREE.Vector3(),q=new THREE.Quaternion(),s=new THREE.Vector3(),c=new THREE.Vector3(),box=m=>{m.geometry.boundingBox||m.geometry.computeBoundingBox();return m.geometry.boundingBox};
+  GL.scene.traverse(m=>{if(!m.isInstancedMesh)return;const k=by.get(pos(m.geometry));if(!k)return;const b=box(m);for(let i=0;i<m.count;i++){m.getMatrixAt(i,m4);m4.decompose(p,q,s);if(!(s.y>0.01))continue;c.set((b.min.x+b.max.x)/2,0,(b.min.z+b.max.z)/2).applyMatrix4(m4);o.push([c.x,p.y+b.min.y*s.y,c.z,0.42*Math.max(b.max.x-b.min.x,b.max.z-b.min.z)*s.x,p.y+b.max.y*s.y,k])}});
+  for(const {m} of GL.trees||[]){if(m.userData.lod!=null&&m.userData.lod!==2)continue;const b=box(m);for(let i=0;i<m.count;i++){m.getMatrixAt(i,m4);m4.decompose(p,q,s);if(!(s.y>0.01))continue;o.push([p.x,p.y+b.min.y*s.y,p.z,0.42*(b.max.x-b.min.x)*s.x,p.y+b.max.y*s.y,'tree'])}}
+  STAND_WIN.D=o;STAND_WIN.DS=GL.landN;return o}
+function standHides(x,y,z,L,D,K){const rx=L.z,rz=-L.x,rl=Math.hypot(rx,rz)||1,F=standFar();for(const w of D){const dx=w[0]-x,dz=w[2]-z;if(dx*L.x+dz*L.z<-w[3]||dx*dx+dz*dz>F*F+9)continue;for(const e of [0,-0.35*K,0.35*K])for(const o of [0.8*K,1.9*K])for(let s=0.3;s<F+3;s+=0.25){if(y+o+L.y*s>w[4])break;const a=x+rx/rl*e+L.x*s-w[0],c=z+rz/rl*e+L.z*s-w[2];if(a*a+c*c<w[3]*w[3])return true}}return false}
+/* the drawn height of a unit's figure in world units (a soldier 1.98) */
+function figTall(u){const f=glFigOf(u);return f&&f.userData.top>0.6?f.userData.top:2.9*FIG3D_K}
+function glFigOf(u){const a=u.id+'|';for(const [k,f] of GL.figs)if(k.startsWith(a))return f;return null}
+/* asked by where the TREE stands, never by the hex it is listed under (border trees are listed far from their place) */
+function treeNear(){const c=Math.cos(CAM.az),s=Math.sin(CAM.az),L=[],F=standFar();for(const u of G.units){if(u.kind==='wall'&&!u.monster)continue;if(STAND_WIN.keep&&!STAND_WIN.keep(u))continue;for(const [q,r] of cells(u)){const [x,z]=world(q,r);L.push([x*s+z*c,x*c-z*s])}}
+  return {key:F.toFixed(0)+'|'+L.map(p=>p[0].toFixed(1)+','+p[1].toFixed(1)).join(';'),ask(x,z){const d=x*s+z*c,e=x*c-z*s;for(const p of L){const f=d-p[0];if(f>-0.6&&f<F&&Math.abs(e-p[1])<3)return true}return false}}}
+function wallWindow(mat,tree){if(!WALL_WIN.U)WALL_WIN.U={uN:{value:0},uL:{value:new THREE.Vector3(0,1,0)},uR:{value:new THREE.Vector3(1,0,0)},uE:{value:new THREE.Vector2(WALL_WIN.w,WALL_WIN.h)},uC:{value:WALL_WIN.core},uP:{value:Array.from({length:WALL_WIN.max},()=>new THREE.Vector4())}};
+  if(STAND_WIN.done.has(mat))return;STAND_WIN.done.add(mat);/* once only: wrapped twice the shader does not compile */const c0=mat.onBeforeCompile,k0=mat.hasOwnProperty('customProgramCacheKey')?mat.customProgramCacheKey():'';
+  mat.onBeforeCompile=function(sh,R){if(c0)c0.call(this,sh,R);Object.assign(sh.uniforms,WALL_WIN.U);
     sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vWw;').replace('#include <begin_vertex>','#include <begin_vertex>\n#ifdef USE_INSTANCING\nvWw=(modelMatrix*instanceMatrix*vec4(position,1.0)).xyz;\n#else\nvWw=(modelMatrix*vec4(position,1.0)).xyz;\n#endif');
     /* the 4 x 4 pattern by arithmetic (no array constructor: the old-chip renderer speaks the older shader language) */
-    sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 vWw;uniform int uN;uniform vec3 uL;uniform vec3 uR;uniform vec2 uE;uniform float uC;uniform vec3 uP['+WALL_WIN.max+'];\nfloat wwB2(vec2 a){a=floor(a);return fract(a.x/2.0+a.y*a.y*0.75);}\nfloat wwB4(vec2 a){return wwB2(0.5*a)*0.25+wwB2(a);}')
-      .replace('#include <clipping_planes_fragment>','#include <clipping_planes_fragment>\nfloat wwOpen=0.0;for(int i=0;i<'+WALL_WIN.max+';i++){if(i>=uN)break;vec3 w=vWw-uP[i];float s=dot(w,uL);if(s<0.2)continue;vec3 f=w-s*uL;float a=dot(f,uR),b=dot(f,cross(uL,uR)),e=length(vec2(a/uE.x,b/uE.y));if(e>=1.0)continue;wwOpen=max(wwOpen,(1.0-smoothstep(uC,1.0,e))*smoothstep(0.2,0.5,s));}\nif(wwOpen>0.0&&wwOpen>wwB4(gl_FragCoord.xy)+0.03125)discard;')};
-  mat.customProgramCacheKey=()=>'wallwin3';mat.needsUpdate=true}
+    sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 vWw;uniform int uN;uniform vec3 uL;uniform vec3 uR;uniform vec2 uE;uniform float uC;uniform vec4 uP['+WALL_WIN.max+'];\nfloat wwB2(vec2 a){a=floor(a);return fract(a.x/2.0+a.y*a.y*0.75);}\nfloat wwB4(vec2 a){return wwB2(0.5*a)*0.25+wwB2(a);}')
+      .replace('#include <clipping_planes_fragment>','#include <clipping_planes_fragment>\nfloat wwOpen=0.0;'+(tree?'if(vF>0.0)':'')+'for(int i=0;i<'+WALL_WIN.max+';i++){if(i>=uN)break;vec3 w=vWw-uP[i].xyz;float s=dot(w,uL);if(s<0.2)continue;vec3 f=w-s*uL;float a=dot(f,uR),b=dot(f,cross(uL,uR)),e=length(vec2(a/uE.x,b/uE.y))/uP[i].w;if(e>=1.0)continue;wwOpen=max(wwOpen,(1.0-smoothstep(uC,1.0,e))*smoothstep(0.2,0.5,s));}\nif(wwOpen>0.0&&wwOpen>wwB4(gl_FragCoord.xy)+0.03125)discard;')};
+  mat.customProgramCacheKey=()=>'wallwin4'+(tree||'')+k0;mat.needsUpdate=true}
 /* is the middle, the head or a shoulder of a unit standing at x,y,z behind the wall, seen along L (toward the camera)? the wall as boxes: one a standing hex, 1.74 long, as tall and as thick as its piece */
 function wallHides(x,y,z,L,P){const B=[];for(const [k,h,d] of [['wallM',3.25,0.55],['wallE',3.0,0.7],['wallS',2.6,0.7],['wallT',3.7,0.85]])for(const t of P[k])B.push([t[0],t[1],t[2],Math.cos(t[3]),Math.sin(t[3]),h,d]);
   if(!B.length)return false;const rx=L.z,rz=-L.x,rl=Math.hypot(rx,rz)||1,K=WALL_WIN.k;
-  for(const e of [0,-0.35*K,0.35*K])for(const o of [0.8*K,1.9*K])for(let s=0.3;s<7;s+=0.25){const a=x+rx/rl*e+L.x*s,b=y+o+L.y*s,c=z+rz/rl*e+L.z*s;for(const w of B){const dx=a-w[0],dz=c-w[2];if(b<w[1]+w[5]&&Math.abs(dx*w[3]-dz*w[4])<0.87&&Math.abs(dx*w[4]+dz*w[3])<w[6])return true}}return false}
-function wallWindowTick(){const U=WALL_WIN.U;if(!U||!G||!G.units||!LANDM.wallM)return;const t=CAM.tilt,sa=Math.sin(CAM.az),ca=Math.cos(CAM.az);
-  let key=Math.round(CAM.az*40)+'|'+Math.round(t*40)+'|'+(GL.sig||'')+'|'+(landPre()?1:0)+'|'+WALL_WIN.on+'|'+WALL_WIN.k,nw=0;for(const u of G.units){if(u.cityWall){if(u.cityWall==='city'&&!u.dead&&u.hp>0)nw++;continue}if(u.kind==='wall'&&!u.monster)continue;key+='|'+u.q+','+u.r+(u.size===2?'d'+u.dir:'')}
+  for(const e of [0,-0.35*K,0.35*K])for(const o of [0.8*K,1.9*K])for(let s=0.3,F=Math.max(7,3.7*Math.tan(CAM.tilt));s<F;s+=0.25){const a=x+rx/rl*e+L.x*s,b=y+o+L.y*s,c=z+rz/rl*e+L.z*s;for(const w of B){const dx=a-w[0],dz=c-w[2];if(b<w[1]+w[5]&&Math.abs(dx*w[3]-dz*w[4])<0.87&&Math.abs(dx*w[4]+dz*w[3])<w[6])return true}}return false}
+function wallWindowTick(){const U=WALL_WIN.U;if(!U||!G||!G.units)return;const t=CAM.tilt,sa=Math.sin(CAM.az),ca=Math.cos(CAM.az);
+  let key=Math.round(CAM.az*40)+'|'+Math.round(t*40)+'|'+(GL.sig||'')+'|'+(landPre()?1:0)+'|'+WALL_WIN.on+STAND_WIN.on+(STAND_WIN.keep?'k':'')+'|'+GL.landN+'|'+GL.figs.size,nw=0;for(const u of G.units){if(u.cityWall){if(u.cityWall==='city'&&!u.dead&&u.hp>0)nw++;continue}if(u.kind==='wall'&&!u.monster)continue;key+='|'+u.q+','+u.r+(u.size===2?'d'+u.dir:'');if(u.anim){/* v342: the window walks with him */const o=motionOf(u,performance.now());if(o)key+='m'+o.e.toFixed(2)}}
   key+='|'+nw;if(key===WALL_WIN.key)return;WALL_WIN.key=key;U.uL.value.set(Math.sin(t)*sa,Math.cos(t),Math.sin(t)*ca);U.uR.value.set(ca,0,-sa);let n=0;
-  if(WALL_WIN.on&&nw&&!landPre()){const P=wallPieces();
-    for(const u of G.units){if(n>=WALL_WIN.max)break;if(u.cityWall||u.dead||u.hp<=0||u.beast||(u.kind==='wall'&&!u.monster))continue;for(const [q,r] of cells(u)){if(n>=WALL_WIN.max)break;const [x,z]=world(q,r),y=landY0(x,z);if(wallHides(x,y,z,U.uL.value,P))U.uP.value[n++].set(x,y+1.2*WALL_WIN.k,z)}}}
+  {const L=U.uL.value,P=WALL_WIN.on&&nw&&!landPre()&&LANDM.wallM?wallPieces():null,D=STAND_WIN.on&&!landPre()?standDrums():null;
+    if(P||D)for(const u of G.units){if(n>=WALL_WIN.max)break;if(u.cityWall||u.dead||u.hp<=0||u.beast||(u.kind==='wall'&&!u.monster)||(STAND_WIN.keep&&!STAND_WIN.keep(u)))continue;const K=figTall(u)/2.47,mo=u.anim&&motionOf(u,performance.now());WALL_WIN.k=K;for(const [q,r] of cells(u)){if(n>=WALL_WIN.max)break;let [x,z]=world(q,r);if(mo){x-=mo.dx*(1-mo.e);z-=mo.dz*(1-mo.e)}const y=landY0(x,z);if((P&&wallHides(x,y,z,L,P))||(D&&standHides(x,y,z,L,D,K)))U.uP.value[n++].set(x,y+1.2*K,z,K)}}}
   U.uN.value=n;GL.dirty=true}
 function landCityRuins(L){landCityWall(L);if(!L.cityRuin||!L.cityRuin.length)return;L.mruin=L.mruin||[];for(const [x,z] of L.cityRuin)L.mruin.push([x,landY(x,z)-0.05,z,Math.round(Math.atan2(x,z)/1.047)*1.047,2.0*sclK('ruin')]);L.cityRuin=null}
 /* v320: the canyon's wall wears real cliff faces (owner's Tripo piece of 22 Dec 2026): a row of them on the slope round the board, never in a base's pass or a river's ravine.
@@ -11522,7 +11549,9 @@ function glowLine(pts,col,w,alpha){ctx.save();ctx.globalAlpha=alpha;ctx.lineCap=
   ctx.globalAlpha=alpha;ctx.lineWidth=w;ctx.beginPath();pts.forEach(([x,y],i)=>i?ctx.lineTo(x,y):ctx.moveTo(x,y));ctx.stroke();ctx.restore()}
 function burst(x,y,rad,col,alpha,fill){ctx.save();ctx.globalAlpha=alpha;ctx.beginPath();ctx.ellipse(x,y,rad,rad*(VIEW==='3d'?Math.cos(CAM.tilt):1),0,0,7);
   if(fill){ctx.fillStyle=col;ctx.fill()}else{ctx.strokeStyle=col;ctx.lineWidth=Math.max(2,rad*0.12);ctx.stroke()}ctx.restore()}
-function sparks(x,y,n,rad,col,t,seed){ctx.save();ctx.fillStyle=col;for(let i=0;i<n;i++){const a=(i/n)*Math.PI*2+seed,d=rad*(0.3+t);ctx.globalAlpha=Math.max(0,1-t);ctx.beginPath();ctx.arc(x+Math.cos(a)*d,y+Math.sin(a)*d*0.8-t*rad*0.6,Math.max(1.2,rad*0.07*(1-t)),0,7);ctx.fill()}ctx.restore()}
+/* v342: the width of a drawn line and the height of a word stop growing with the camera (a close shot is four times nearer) */
+const UL=()=>Math.min(90,VIEW==='3d'?CAM.S:SZ);
+function sparks(x,y,n,rad,col,t,seed){ctx.save();ctx.fillStyle=col;for(let i=0;i<n;i++){const a=(i/n)*Math.PI*2+seed,d=rad*(0.3+t);ctx.globalAlpha=Math.max(0,1-t);ctx.beginPath();ctx.arc(x+Math.cos(a)*d,y+Math.sin(a)*d*0.8-t*rad*0.6,Math.max(1.2,Math.min(5,rad*0.07)*(1-t)),0,7);ctx.fill()}ctx.restore()}
 function hexFlash(q,r,col,alpha){const U=vUnit();if(VIEW==='3d'){polyPath(hexTop(...world(q,r),0.95,0.02))}else{const [x,y]=px(q,r);hexPath(x,y,SZ*0.95)}ctx.save();ctx.globalAlpha=alpha;ctx.fillStyle=col;ctx.fill();ctx.restore()}
 /* v127: screen-anchored banners: the visible part of the board (VP in ui.js), not the whole board, which may be scrolled away when zoomed in */
 function SW(){return (typeof VP!=='undefined'&&VP.on)?VP.W:CW}function SH(){return (typeof VP!=='undefined'&&VP.on)?VP.H:CH}function SX(f){return ((typeof VP!=='undefined'&&VP.on)?VP.sx:0)+SW()*(f==null?0.5:f)}function SY(f){return ((typeof VP!=='undefined'&&VP.on)?VP.sy:0)+SH()*(f==null?0.5:f)}
@@ -11542,10 +11571,10 @@ function drawVFX(now){if(typeof glFxTick==='function'){try{glFxTick(now);glAmbie
     let dur=500;
     switch(ev.k){
       case 'slash':{dur=380;const t=el/dur;const [x,y]=vPos(ev.to[0],ev.to[1],0.7);const [fx0,fy0]=vPos(ev.from[0],ev.from[1],0.7);
-        const ang=Math.atan2(y-fy0,x-fx0);ctx.save();ctx.globalAlpha=Math.max(0,1-t);ctx.strokeStyle='#ffffff';ctx.lineWidth=Math.max(2,U*0.12);ctx.lineCap='round';
-        ctx.beginPath();ctx.arc(x,y,U*0.62,ang-1.9+t*1.2,ang-0.4+t*1.4);ctx.stroke();ctx.strokeStyle=col;ctx.lineWidth=Math.max(1.5,U*0.06);ctx.beginPath();ctx.arc(x,y,U*0.72,ang-1.8+t*1.2,ang-0.3+t*1.4);ctx.stroke();ctx.restore();
+        const ang=Math.atan2(y-fy0,x-fx0);ctx.save();ctx.globalAlpha=Math.max(0,1-t);ctx.strokeStyle='#ffffff';ctx.lineWidth=Math.max(2,UL()*0.12);ctx.lineCap='round';
+        ctx.beginPath();ctx.arc(x,y,U*0.62,ang-1.9+t*1.2,ang-0.4+t*1.4);ctx.stroke();ctx.strokeStyle=col;ctx.lineWidth=Math.max(1.5,UL()*0.06);ctx.beginPath();ctx.arc(x,y,U*0.72,ang-1.8+t*1.2,ang-0.3+t*1.4);ctx.stroke();ctx.restore();
         sparks(x,y,7,U*0.6,col,t,ang);
-        if(ev.aoe==='cleave')for(const [q,r] of ev.extra||[]){const [ex,ey]=vPos(q,r,0.7);ctx.save();ctx.globalAlpha=Math.max(0,1-t);ctx.strokeStyle='#ffffff';ctx.lineWidth=Math.max(2,U*0.1);ctx.beginPath();ctx.arc(ex,ey,U*0.55,ang-1.2+t,ang+t);ctx.stroke();ctx.restore()}
+        if(ev.aoe==='cleave')for(const [q,r] of ev.extra||[]){const [ex,ey]=vPos(q,r,0.7);ctx.save();ctx.globalAlpha=Math.max(0,1-t);ctx.strokeStyle='#ffffff';ctx.lineWidth=Math.max(2,UL()*0.1);ctx.beginPath();ctx.arc(ex,ey,U*0.55,ang-1.2+t,ang+t);ctx.stroke();ctx.restore()}
         break}
       case 'bolt':{dur=420;const t=Math.min(1,el/260);const [x0,y0]=vPos(ev.from[0],ev.from[1],0.7),[x1,y1]=vPos(ev.to[0],ev.to[1],0.7);
         const hx=x0+(x1-x0)*t,hy=y0+(y1-y0)*t,tx=x0+(x1-x0)*Math.max(0,t-0.35),ty=y0+(y1-y0)*Math.max(0,t-0.35);
@@ -11571,27 +11600,27 @@ function drawVFX(now){if(typeof glFxTick==='function'){try{glFxTick(now);glAmbie
         const lo=Math.min(...cells.map(rel)),hi=Math.max(...cells.map(rel)),R=Math.max(...cells.map(c=>c.d));const sw=t<0.15?0:t>0.85?1:(t-0.15)/0.7;const prog=lo+(hi-lo)*(0.5-0.5*Math.cos(Math.PI*sw));const ang=a0+prog;
         ctx.save();for(const c of cells){const passed=rel(c)<=prog+0.05;ctx.globalAlpha=(passed?0.42:0.18)*(1-Math.max(0,t-0.8)*5);ctx.fillStyle=passed?'#6b2fb0':'#3a1a5a';ctx.beginPath();ctx.arc(c.x,c.y,U*0.5,0,7);ctx.fill()}
         if(VIEW!=='3d'||!window.GLON_NOW){const tx=ox+Math.cos(ang)*R,ty=oy+Math.sin(ang)*R;const px0=ox-Math.sin(ang)*U*1.4,py0=oy+Math.cos(ang)*U*1.4-U*1.2;ctx.globalAlpha=Math.min(1,t*6)*(1-Math.max(0,t-0.8)*5);ctx.lineCap='round';
-          for(const [w,c2] of [[0.7,'#2a1040'],[0.46,'#5a2d8a'],[0.2,'#b06bff']]){ctx.strokeStyle=c2;ctx.lineWidth=Math.max(2,U*w);ctx.beginPath();ctx.moveTo(ox,oy);ctx.quadraticCurveTo(px0,py0,tx,ty);ctx.stroke()}
-          for(let i=1;i<=3;i++){const aa=ang-i*0.12;const ex=ox+Math.cos(aa)*R,ey=oy+Math.sin(aa)*R;ctx.globalAlpha*=0.55;ctx.strokeStyle='#5a2d8a';ctx.lineWidth=Math.max(1.5,U*0.2);ctx.beginPath();ctx.moveTo(ox,oy);ctx.quadraticCurveTo(px0,py0,ex,ey);ctx.stroke()}
+          for(const [w,c2] of [[0.7,'#2a1040'],[0.46,'#5a2d8a'],[0.2,'#b06bff']]){ctx.strokeStyle=c2;ctx.lineWidth=Math.max(2,UL()*w);ctx.beginPath();ctx.moveTo(ox,oy);ctx.quadraticCurveTo(px0,py0,tx,ty);ctx.stroke()}
+          for(let i=1;i<=3;i++){const aa=ang-i*0.12;const ex=ox+Math.cos(aa)*R,ey=oy+Math.sin(aa)*R;ctx.globalAlpha*=0.55;ctx.strokeStyle='#5a2d8a';ctx.lineWidth=Math.max(1.5,UL()*0.2);ctx.beginPath();ctx.moveTo(ox,oy);ctx.quadraticCurveTo(px0,py0,ex,ey);ctx.stroke()}
           sparks(tx,ty,5,U*0.5,'#d9b3ff',sw,ang)}
         ctx.restore();break}
       case 'bspit':{dur=900;const T=520;const t=Math.min(1,el/T);const [x0,y0]=vPos(0,0,VIEW==='3d'?4.5:2.6),[x1,y1]=vPos(ev.to[0],ev.to[1],0.2);
         const hx=x0+(x1-x0)*t,hy=y0+(y1-y0)*t-Math.sin(Math.PI*t)*U*3.2;
-        if(el<T){ctx.save();ctx.fillStyle='#b06bff';ctx.beginPath();ctx.arc(hx,hy,Math.max(4,U*0.26),0,7);ctx.fill();ctx.strokeStyle='#e9d6ff';ctx.lineWidth=Math.max(1.5,U*0.05);ctx.stroke();ctx.globalAlpha=0.3;ctx.fillStyle='#5a2d8a';ctx.beginPath();ctx.arc(hx,hy,Math.max(7,U*0.5),0,7);ctx.fill();
+        if(el<T){ctx.save();ctx.fillStyle='#b06bff';ctx.beginPath();ctx.arc(hx,hy,Math.max(4,U*0.26),0,7);ctx.fill();ctx.strokeStyle='#e9d6ff';ctx.lineWidth=Math.max(1.5,UL()*0.05);ctx.stroke();ctx.globalAlpha=0.3;ctx.fillStyle='#5a2d8a';ctx.beginPath();ctx.arc(hx,hy,Math.max(7,U*0.5),0,7);ctx.fill();
           for(let i=1;i<=4;i++){const tt=Math.max(0,t-i*0.06);const bx=x0+(x1-x0)*tt,by=y0+(y1-y0)*tt-Math.sin(Math.PI*tt)*U*3.2;ctx.globalAlpha=0.25-i*0.05;ctx.fillStyle='#b06bff';ctx.beginPath();ctx.arc(bx,by,Math.max(3,U*(0.22-i*0.04)),0,7);ctx.fill()}ctx.restore()}
         else{const k=(el-T)/(dur-T);burst(x1,y1,U*(0.4+1.4*k),'#b06bff',Math.max(0,1-k));burst(x1,y1,U*(0.2+0.8*k),'#ffffff',Math.max(0,0.8-k*1.4));
-          ctx.save();ctx.globalAlpha=Math.max(0,0.8-k);ctx.strokeStyle='#5a2d8a';ctx.lineWidth=Math.max(2,U*0.14);ctx.beginPath();ctx.arc(x1,y1,U*(0.5+1.6*k),0,7);ctx.stroke();ctx.restore();
+          ctx.save();ctx.globalAlpha=Math.max(0,0.8-k);ctx.strokeStyle='#5a2d8a';ctx.lineWidth=Math.max(2,UL()*0.14);ctx.beginPath();ctx.arc(x1,y1,U*(0.5+1.6*k),0,7);ctx.stroke();ctx.restore();
           for(const [q,r] of ev.extra||[]){const [ex,ey]=vPos(q,r,0.2);burst(ex,ey,U*(0.25+0.6*k),'#b06bff',Math.max(0,0.9-k))}}
         break}
-      case 'btell':{/* v263: the Beast marks its next blow: a pulse on each marked hex (the 3D view adds the gathering light) */dur=1100;const t=Math.min(1,el/dur);ctx.save();for(const [q,r] of ev.cells||[]){const [cx,cy]=vPos(q,r,0.1);const d=Math.hypot(q-(ev.at||[0,0])[0],r-(ev.at||[0,0])[1]),k=Math.max(0,Math.min(1,t*1.5-d*0.08));if(k<=0)continue;ctx.globalAlpha=0.55*(1-k);ctx.strokeStyle='#d9a8ff';ctx.lineWidth=Math.max(1.5,U*0.09);ctx.beginPath();ctx.ellipse(cx,cy,U*(0.25+k*0.6),U*(0.25+k*0.6)*(VIEW==='3d'?0.55:1),0,0,7);ctx.stroke()}ctx.restore();break}
+      case 'btell':{/* v263: the Beast marks its next blow: a pulse on each marked hex (the 3D view adds the gathering light) */dur=1100;const t=Math.min(1,el/dur);ctx.save();for(const [q,r] of ev.cells||[]){const [cx,cy]=vPos(q,r,0.1);const d=Math.hypot(q-(ev.at||[0,0])[0],r-(ev.at||[0,0])[1]),k=Math.max(0,Math.min(1,t*1.5-d*0.08));if(k<=0)continue;ctx.globalAlpha=0.55*(1-k);ctx.strokeStyle='#d9a8ff';ctx.lineWidth=Math.max(1.5,UL()*0.09);ctx.beginPath();ctx.ellipse(cx,cy,U*(0.25+k*0.6),U*(0.25+k*0.6)*(VIEW==='3d'?0.55:1),0,0,7);ctx.stroke()}ctx.restore();break}
       case 'broar':{dur=1000;const t=Math.min(1,el/dur);const [x,y]=vPos(0,0,VIEW==='3d'?1.0:0.5);ctx.save();
-        for(let i=0;i<3;i++){const k=Math.max(0,Math.min(1,t*1.25-i*0.18));if(k<=0)continue;ctx.globalAlpha=0.85*(1-k);ctx.strokeStyle=i===1?'#ffffff':'#b06bff';ctx.lineWidth=Math.max(2,U*(0.22-i*0.05));ctx.beginPath();ctx.ellipse(x,y,U*(3.2+k*3.4),U*(3.2+k*3.4)*(VIEW==='3d'?0.55:1),0,0,7);ctx.stroke()}
+        for(let i=0;i<3;i++){const k=Math.max(0,Math.min(1,t*1.25-i*0.18));if(k<=0)continue;ctx.globalAlpha=0.85*(1-k);ctx.strokeStyle=i===1?'#ffffff':'#b06bff';ctx.lineWidth=Math.max(2,UL()*(0.22-i*0.05));ctx.beginPath();ctx.ellipse(x,y,U*(3.2+k*3.4),U*(3.2+k*3.4)*(VIEW==='3d'?0.55:1),0,0,7);ctx.stroke()}
         for(const [q,r] of ev.cells||[]){const [cx,cy]=vPos(q,r,0.3);const k=Math.max(0,Math.min(1,(t-0.25)/0.6));ctx.globalAlpha=0.5*(1-k);ctx.fillStyle='#b06bff';ctx.beginPath();ctx.arc(cx,cy,U*(0.35+k*0.5),0,7);ctx.fill()}
         ctx.restore();break}
       case 'ab':{if(SIG_FX[ev.ab]){const S=SIG_FX[ev.ab];dur=S.dur;SIG_U=U;S.draw(ev,el/dur,now);break}dur=700;const t=el/dur;const [cx,cy]=vPos(ev.from[0],ev.from[1],0.6),[tx,ty]=vPos(ev.to[0],ev.to[1],0.2);
         const A=ABIL[ev.ab]||{};
         if(ev.ab==='timewarp'||ev.ab==='quicken'||ev.ab==='rewind'||ev.ab==='clock'){const [x,y]=ev.ab==='timewarp'?[cx,cy]:vPos(ev.to[0],ev.to[1],0.6);
-          ctx.save();ctx.globalAlpha=Math.max(0,1-t);ctx.strokeStyle='#ff9be8';ctx.lineWidth=Math.max(2,U*0.08);ctx.beginPath();ctx.arc(x,y,U*(0.5+t*0.5),-Math.PI/2,-Math.PI/2+Math.PI*2*Math.min(1,t*1.6));ctx.stroke();
+          ctx.save();ctx.globalAlpha=Math.max(0,1-t);ctx.strokeStyle='#ff9be8';ctx.lineWidth=Math.max(2,UL()*0.08);ctx.beginPath();ctx.arc(x,y,U*(0.5+t*0.5),-Math.PI/2,-Math.PI/2+Math.PI*2*Math.min(1,t*1.6));ctx.stroke();
           ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x+Math.cos(t*12)*U*0.4,y+Math.sin(t*12)*U*0.4);ctx.stroke();ctx.restore();sparks(x,y,8,U*0.7,'#ff9be8',t,1);break}
         if(ev.shape==='void'){const k=Math.min(1,t*1.5);burst(tx,ty,U*(1-k)*0.9,'#000000',1,true);burst(tx,ty,U*(1.1-k),'#12d69a',1-k);break}
         if(ev.shape==='wall'){burst(tx,ty,U*0.7,fl,Math.max(0,1-t),true);sparks(tx,ty,8,U*0.8,fl,t,0);break}
@@ -11612,19 +11641,19 @@ function drawVFX(now){if(typeof glFxTick==='function'){try{glFxTick(now);glAmbie
         if(ev.shape==='nova'||ev.shape==='ring'||ev.push)burst(cx,cy+U*0.3,U*(0.6+t*(ev.shape==='ring'?2.6:1.6)),ev.push?'#9ff5de':col,Math.max(0,1-t));
         if(ev.shape==='blast'){const kk=Math.min(1,t*1.4);burst(tx,ty,U*(0.3+1.6*kk),fl,Math.max(0,0.8-kk),true)}
         break}
-      case 'death':{dur=800;const t=el/dur;const [x,y]=vPos(ev.at[0],ev.at[1],0.9+t*0.9);const r=Math.max(7,U*0.36);
+      case 'death':{dur=800;const t=el/dur;const [x,y]=vPos(ev.at[0],ev.at[1],0.9+t*0.9);const r=Math.max(7,Math.min(30,U*0.36));
         ctx.save();ctx.globalAlpha=Math.max(0,0.9-t);ctx.beginPath();ctx.arc(x,y,r,0,7);ctx.fillStyle=col;ctx.fill();drawIcon(ctx,ev.icon,x,y,r*1.4,INK,col);
         ctx.strokeStyle='#ffffff';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(x-r*0.8,y-r*0.8);ctx.lineTo(x+r*0.8,y+r*0.8);ctx.stroke();ctx.restore();
         const [bx,by]=vPos(ev.at[0],ev.at[1],0.2);sparks(bx,by,10,U*0.9,col,t,0.3);break}
       case 'fall':{dur=600;const t=el/dur;const [x0,y0]=vPos(ev.at[0],ev.at[1],0.6),[x1,y1]=vPos(ev.to[0],ev.to[1],-1.2);
         ctx.save();ctx.globalAlpha=Math.max(0,1-t);ctx.fillStyle='#12d69a';ctx.beginPath();ctx.arc(x0+(x1-x0)*t,y0+(y1-y0)*t,Math.max(3,U*0.35*(1-t)),0,7);ctx.fill();ctx.restore();break}
-      case 'vet':{dur=900;const t=el/dur;const [x,y]=vPos(ev.at[0],ev.at[1],1.6+t*0.6);ctx.save();ctx.globalAlpha=Math.max(0,1-t);ctx.fillStyle='#ffd766';ctx.font=`900 ${Math.max(16,U*0.9)}px sans-serif`;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('★',x,y);ctx.restore();sparks(x,y,10,U*0.9,'#ffd766',t,0);break}
+      case 'vet':{dur=900;const t=el/dur;const [x,y]=vPos(ev.at[0],ev.at[1],1.6+t*0.6);ctx.save();ctx.globalAlpha=Math.max(0,1-t);ctx.fillStyle='#ffd766';ctx.font=`900 ${Math.max(16,UL()*0.9)}px sans-serif`;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('★',x,y);ctx.restore();sparks(x,y,10,U*0.9,'#ffd766',t,0);break}
       case 'crack':{// Defender Barrier (v25) breaks: the golden ring flashes, cracks and flies apart in six shards
         dur=760;const t=el/dur;const [x,y]=vPos(ev.at[0],ev.at[1],0.55);const R=U*(0.82+0.35*t);ctx.save();ctx.lineCap='round';
-        if(t<0.25){ctx.globalAlpha=1-t*2;ctx.shadowColor='#ffd766';ctx.shadowBlur=12;ctx.strokeStyle='#fff3c4';ctx.lineWidth=Math.max(2,U*0.12);ctx.beginPath();ctx.arc(x,y,U*0.82,0,7);ctx.stroke();ctx.shadowBlur=0}
-        ctx.globalAlpha=Math.max(0,1-t);ctx.strokeStyle='#ffd766';ctx.lineWidth=Math.max(1.5,U*0.09);
+        if(t<0.25){ctx.globalAlpha=1-t*2;ctx.shadowColor='#ffd766';ctx.shadowBlur=12;ctx.strokeStyle='#fff3c4';ctx.lineWidth=Math.max(2,UL()*0.12);ctx.beginPath();ctx.arc(x,y,U*0.82,0,7);ctx.stroke();ctx.shadowBlur=0}
+        ctx.globalAlpha=Math.max(0,1-t);ctx.strokeStyle='#ffd766';ctx.lineWidth=Math.max(1.5,UL()*0.09);
         for(let i=0;i<6;i++){const a=i*Math.PI/3+0.3,d=U*0.25*t;ctx.beginPath();ctx.arc(x+Math.cos(a+0.45)*d,y+Math.sin(a+0.45)*d,R,a,a+0.8);ctx.stroke()}
-        ctx.strokeStyle='#fff3c4';ctx.lineWidth=Math.max(1,U*0.05);for(let i=0;i<4;i++){const a=i*Math.PI/2+0.7;ctx.beginPath();ctx.moveTo(x+Math.cos(a)*U*0.35,y+Math.sin(a)*U*0.35);ctx.lineTo(x+Math.cos(a+0.25)*U*0.6,y+Math.sin(a+0.25)*U*0.6);ctx.lineTo(x+Math.cos(a-0.1)*U*(0.8+0.3*t),y+Math.sin(a-0.1)*U*(0.8+0.3*t));ctx.stroke()}
+        ctx.strokeStyle='#fff3c4';ctx.lineWidth=Math.max(1,UL()*0.05);for(let i=0;i<4;i++){const a=i*Math.PI/2+0.7;ctx.beginPath();ctx.moveTo(x+Math.cos(a)*U*0.35,y+Math.sin(a)*U*0.35);ctx.lineTo(x+Math.cos(a+0.25)*U*0.6,y+Math.sin(a+0.25)*U*0.6);ctx.lineTo(x+Math.cos(a-0.1)*U*(0.8+0.3*t),y+Math.sin(a-0.1)*U*(0.8+0.3*t));ctx.stroke()}
         ctx.restore();sparks(x,y,8,U*0.9,'#ffd766',t,0.4);break}
       case 'collapse':{dur=1200;const t=el/dur;if(el<30)shakeUntil=now+500;
         for(const [q,r] of ringCells()){if(hd(q,r,0,0)!==ev.ring)continue;const [x,y]=vPos(q,r,-t*1.5);ctx.save();ctx.globalAlpha=Math.max(0,0.8-t);ctx.fillStyle='#8a6b55';
@@ -11713,7 +11742,7 @@ function drawVFX(now){if(typeof glFxTick==='function'){try{glFxTick(now);glAmbie
         else{const k=(t-0.45)/0.55,e=k*k*(3-2*k);const sx=bx,sy=by-U*1.3;gx=sx+(tx-sx)*e+Math.sin(k*Math.PI)*U*0.8;gy=sy+(ty-sy)*e-Math.sin(k*Math.PI)*U*1.2;gs=U*0.6*(1-0.75*k);ga=0.9-0.4*k;
           sparks(gx,gy,6,U*0.35,'#ff8a3d',Math.min(1,k),el/90)}
         soulGhost(gx,gy,gs,ga,el);
-        if(t<0.5){const txt=ev.need?`${Math.min(ev.n,ev.need)} of ${ev.need} souls`:(ev.to?'feeds the Archdemon':`soul ${ev.n}`);ctx.save();ctx.globalAlpha=Math.max(0,1-t*2);ctx.font=`800 ${Math.max(13,U*0.55)}px sans-serif`;ctx.textAlign='center';ctx.lineWidth=4;ctx.strokeStyle='#0b0e14';ctx.strokeText(txt,bx,by+U*0.55);ctx.fillStyle='#ff9a5a';ctx.fillText(txt,bx,by+U*0.55);ctx.restore()}
+        if(t<0.5){const txt=ev.need?`${Math.min(ev.n,ev.need)} of ${ev.need} souls`:(ev.to?'feeds the Archdemon':`soul ${ev.n}`);ctx.save();ctx.globalAlpha=Math.max(0,1-t*2);ctx.font=`800 ${Math.max(13,UL()*0.55)}px sans-serif`;ctx.textAlign='center';ctx.lineWidth=4;ctx.strokeStyle='#0b0e14';ctx.strokeText(txt,bx,by+U*0.55);ctx.fillStyle='#ff9a5a';ctx.fillText(txt,bx,by+U*0.55);ctx.restore()}
         if(el>=dur-30&&!a.landed){a.landed=1;soulLand(ev.pid)}break}
       case 'wildwave':{// v189 big moment: every burning hex erupts in a wave that runs out from the caster, then the fire spreads
         const from=ev.from||[0,0],cells=(ev.cells||[]).map(k=>k.split(',').map(Number)),spread=(ev.spread||[]).map(k=>k.split(',').map(Number));
@@ -11726,19 +11755,19 @@ function drawVFX(now){if(typeof glFxTick==='function'){try{glFxTick(now);glAmbie
         break}
       case 'frostcmd':{// v189 big moment: a cold line runs from the witch to every statue, and each statue bursts in a ring of ice
         dur=1400;const t=el/dur;const [qx,qy]=vPos(ev.from[0],ev.from[1],0.8);if(el<30)shakeUntil=now+350;
-        for(const s of ev.at||[]){const [x,y]=vPos(s[0],s[1],0.5);ctx.save();if(t<0.35){ctx.globalAlpha=0.8*(1-t/0.35);ctx.strokeStyle='#dff6ff';ctx.lineWidth=Math.max(2,U*0.08);ctx.beginPath();ctx.moveTo(qx,qy);ctx.lineTo(qx+(x-qx)*Math.min(1,t/0.2),qy+(y-qy)*Math.min(1,t/0.2));ctx.stroke()}
-          const k=Math.max(0,(t-0.2)/0.8);if(k>0){ctx.globalAlpha=Math.max(0,1-k);ctx.strokeStyle='#bfefff';ctx.lineWidth=Math.max(2,U*0.12);ctx.beginPath();ctx.ellipse(x,y+U*0.2,U*(0.4+k*1.6),U*(0.22+k*0.9),0,0,7);ctx.stroke();
+        for(const s of ev.at||[]){const [x,y]=vPos(s[0],s[1],0.5);ctx.save();if(t<0.35){ctx.globalAlpha=0.8*(1-t/0.35);ctx.strokeStyle='#dff6ff';ctx.lineWidth=Math.max(2,UL()*0.08);ctx.beginPath();ctx.moveTo(qx,qy);ctx.lineTo(qx+(x-qx)*Math.min(1,t/0.2),qy+(y-qy)*Math.min(1,t/0.2));ctx.stroke()}
+          const k=Math.max(0,(t-0.2)/0.8);if(k>0){ctx.globalAlpha=Math.max(0,1-k);ctx.strokeStyle='#bfefff';ctx.lineWidth=Math.max(2,UL()*0.12);ctx.beginPath();ctx.ellipse(x,y+U*0.2,U*(0.4+k*1.6),U*(0.22+k*0.9),0,0,7);ctx.stroke();
             ctx.fillStyle='#eaffff';for(let i=0;i<6;i++){const an=i/6*Math.PI*2;const rr=U*(0.3+k*1.2);ctx.beginPath();ctx.moveTo(x+Math.cos(an)*rr,y+Math.sin(an)*rr*0.55);ctx.lineTo(x+Math.cos(an+0.12)*rr*0.7,y+Math.sin(an+0.12)*rr*0.4-U*0.35*(1-k));ctx.lineTo(x+Math.cos(an-0.12)*rr*0.7,y+Math.sin(an-0.12)*rr*0.4);ctx.fill()}}ctx.restore()}
         break}
       case 'merge':{// v189: the statue flows into its partner as a stream of ice, then the partner flares (bigger for a Golem)
         dur=1100;const t=el/dur;const [fx0,fy0]=vPos(ev.from[0],ev.from[1],0.6),[x,y]=vPos(ev.at[0],ev.at[1],0.6);ctx.save();
         if(t<0.6){const k=t/0.6;ctx.fillStyle='#dff6ff';for(let i=0;i<10;i++){const p=Math.max(0,Math.min(1,k*1.4-i*0.04));ctx.globalAlpha=0.85*(1-p*0.4);ctx.beginPath();ctx.arc(fx0+(x-fx0)*p+Math.sin(i*1.7+el/90)*U*0.12,fy0+(y-fy0)*p-Math.sin(p*Math.PI)*U*0.6,Math.max(1.5,U*0.09),0,7);ctx.fill()}}
-        else{const k=(t-0.6)/0.4;const big=ev.golem?1.6:1;ctx.globalAlpha=Math.max(0,1-k);ctx.strokeStyle='#bfefff';ctx.lineWidth=Math.max(2,U*0.14);ctx.beginPath();ctx.ellipse(x,y,U*(0.5+k*1.4)*big,U*(0.3+k*0.8)*big,0,0,7);ctx.stroke();sparks(x,y-U*0.4,10,U*big,'#eaffff',k,3)}
+        else{const k=(t-0.6)/0.4;const big=ev.golem?1.6:1;ctx.globalAlpha=Math.max(0,1-k);ctx.strokeStyle='#bfefff';ctx.lineWidth=Math.max(2,UL()*0.14);ctx.beginPath();ctx.ellipse(x,y,U*(0.5+k*1.4)*big,U*(0.3+k*0.8)*big,0,0,7);ctx.stroke();sparks(x,y-U*0.4,10,U*big,'#eaffff',k,3)}
         ctx.restore();break}
       case 'soulOld':{// v89: a soul rises from the dead unit toward the pit, with the Ember Court's count in big letters
         dur=1500;const t=el/dur;const [x,y]=vPos(ev.at[0],ev.at[1],0.4+t*2.2);sparks(x,y,10,U*0.7,'#ff6a3d',Math.min(1,t*1.4),3);
         ctx.save();ctx.globalAlpha=Math.max(0,1-Math.max(0,t-0.55)/0.45);ctx.beginPath();ctx.arc(x,y,U*0.22*(1-t*0.5),0,Math.PI*2);ctx.fillStyle='#ffb347';ctx.fill();
-        const txt=`${Math.min(ev.n,ev.need||ev.n)}/${ev.need||'?'} souls`;ctx.font=`900 ${Math.max(15,U*0.8)}px sans-serif`;ctx.textAlign='center';ctx.textBaseline='bottom';ctx.lineWidth=5;ctx.strokeStyle='#0b0e14';ctx.strokeText(txt,x,y-U*0.3);ctx.fillStyle=ev.n>=(ev.need||1e9)?'#ffd766':'#ff6a3d';ctx.fillText(txt,x,y-U*0.3);ctx.restore();break}
+        const txt=`${Math.min(ev.n,ev.need||ev.n)}/${ev.need||'?'} souls`;ctx.font=`900 ${Math.max(15,UL()*0.8)}px sans-serif`;ctx.textAlign='center';ctx.textBaseline='bottom';ctx.lineWidth=5;ctx.strokeStyle='#0b0e14';ctx.strokeText(txt,x,y-U*0.3);ctx.fillStyle=ev.n>=(ev.need||1e9)?'#ffd766':'#ff6a3d';ctx.fillText(txt,x,y-U*0.3);ctx.restore();break}
     }
     if(el>dur)ANIMS.splice(i,1);
   }
@@ -11767,7 +11796,7 @@ function statusBadges(u){const s=u&&u.st;if(!s||(u.kind==='wall'&&!(typeof wilds
   if(s.hush>0&&typeof RULES!=='undefined'&&RULES.SILENCE)o.push(['hex',0,'#f3e6b0','#4a3a08','mute']);/* v303 silenced */
   if(typeof RULES!=='undefined'&&RULES.JUDGE){if(s.judge>0)o.push(['stun',0,'#ffe9a8','#4a3a08','judged']);if(s.vessel>0)o.push(['hex',0,'#6a2bb0','#f0e4ff','vessel'])}/* v308 */
   if(s.shell>0&&typeof RULES!=='undefined'&&RULES.SHELL)o.push(['shell',0,'#cfd3dc','#1d2430','shell']);/* v183 the Shell */
-  if(G&&!G.phase&&u.kind!=='wall'&&u.owner===G.cur&&G.players[G.cur]&&G.players[G.cur].ctrl==='human'&&u.moved&&u.acted&&!(u.freeAtk>0)&&!(u.freeMove>0))o.push(['done',0,'#3a4152','#c9ced8','done']);// v75c: this unit is spent for the turn
+  if(G&&!G.phase&&!window.CLS_ON/* v342: not in a close shot */&&u.kind!=='wall'&&u.owner===G.cur&&G.players[G.cur]&&G.players[G.cur].ctrl==='human'&&u.moved&&u.acted&&!(u.freeAtk>0)&&!(u.freeMove>0))o.push(['done',0,'#3a4152','#c9ced8','done']);// v75c: this unit is spent for the turn
   return o}
 // the small signs inside the pills, drawn as shapes so they look the same on every phone and browser
 function badgeIcon(c,k,x,y,r,col){c.save();c.translate(x,y);c.strokeStyle=col;c.fillStyle=col;c.lineCap='round';c.lineJoin='round';c.lineWidth=Math.max(1.2,r*0.2);
@@ -13235,10 +13264,10 @@ function uIcon(u,size){const F=facOf(u);return `<img src="${iconURL(u.icon,INK,F
 function hpCol(p){return p>.5?'#5fd68e':p>.25?'#e8b84e':'#ff6161'}
 /* v42 comfortable hex size in screen pixels: what a turn starts at and what selecting a unit zooms up to (owner's friend, 3 Oct 2026: "the hexes
    are too small, so when units cluster it's hard to see what happens"). Phone 40 px (tabletop 42), laptop 60 px (tabletop 66). */
-const comfyHex=()=>window.innerWidth<700?(VIEW==='3d'?42:40):(VIEW==='3d'?66:60);
+const comfyHex=()=>window.innerWidth<700?(VIEW==='3d'?42:40):(VIEW==='3d'?window.innerHeight*98/1067:60);/* v342 (his yes, 29 Dec 2026: 'να πάμε στο 16,7%'): a soldier 16.7% of the screen's height ON EVERY SCREEN: 98 pixels a hex at his 1707 x 1067 (10 hexes across); was 66 */
 function hexPx(){return VIEW==='3d'?CAM.S:SZ}
 function selectUnit(u){if(!u)return;G.sel=u.id;G.inspect=null;G.amode=null;G.aim=null;G.tile=null;refresh();
-  if(hexPx()<comfyHex()*0.8){const [sx,sy]=screenOf(u.q,u.r);zoomAt(zoom*comfyHex()/hexPx(),sx,sy)}revealUnit(u)}
+  if(hexPx()<(window.innerWidth<700?comfyHex()*0.8:comfyHex()*0.43)){/* v342: only from the whole-board view: selecting no longer zooms */const [sx,sy]=screenOf(u.q,u.r);zoomAt(zoom*comfyHex()/hexPx(),sx,sy)}revealUnit(u)}
 function revealUnit(u){const box=$('#boardbox');const [sx,sy]=screenOf(u.q,u.r);const rc=freeRect(box),m=Math.max(40,(VIEW==='3d'?CAM.S:SZ)*1.6,document.body.classList.contains('fwide')?rc.height*0.24:0);/* v255: in the game screen a selected unit is brought well inside the free part, so its move dots do not hide under the bars */
   if(sx<rc.left+m||sx>rc.right-m)box.scrollLeft+=sx-(rc.left+rc.width/2);if(sy<rc.top+m||sy>rc.bottom-m)box.scrollTop+=sy-(rc.top+rc.height/2)}
 /* Status chips (v27, owner: "selecting a unit must show its buffs and debuffs noticeably"): every temporary state the engine keeps on a unit,
@@ -14496,8 +14525,8 @@ function draw(now){
   drawFlagTops2D(now);
   drawWellBadges2D();
   flushStatusBadges();drawVFX(now);if(typeof uxDraw==='function')uxDraw(now);
-  fxs=fxs.filter(f=>now-f.t0<1000);
-  for(const f of fxs){const t=(now-f.t0)/1000;const [x,y]=px(f.q,f.r);
+  fxs=fxs.filter(f=>now-f.t0<(f.ms||1000));
+  for(const f of fxs){const t=(now-f.t0)/(f.ms||1000);const [x,y]=px(f.q,f.r);
     ctx.globalAlpha=1-t;ctx.font=`800 ${Math.max(12,SZ*0.75)}px Oxanium, sans-serif`;ctx.textAlign='center';ctx.textBaseline='middle';
     ctx.lineWidth=3;ctx.strokeStyle='#0b0e14';ctx.strokeText(f.text,x,y-SZ*0.6-t*SZ*1.2);ctx.fillStyle=f.color;ctx.fillText(f.text,x,y-SZ*0.6-t*SZ*1.2);ctx.globalAlpha=1}
 }
@@ -14512,7 +14541,7 @@ function hexAt(e){
 /* Touch and mouse on the board:
    tap = select (snaps to the nearest thing you can act on), pinch or ctrl+wheel = zoom,
    drag = pan when zoomed in, or rotate the tabletop when zoomed out. */
-const ZMAX=4.5;// v42 (owner's friend: hexes too small when units cluster): zoom further in
+const ZMAX=6;/* v342: the same nearest view of a figure as before, now that it is 0.8 of the size */// was 4.5;  v42 (owner's friend: hexes too small when units cluster): zoom further in
 const ptrs=new Map();let drag=null,pinch=null;
 function canScrollY(b){return b.scrollHeight>b.clientHeight+2}
 function zoomAt(z,cx,cy){
@@ -14584,7 +14613,7 @@ function camSnap(){if(!G)return;CAMF.pos=new Map(G.units.map(u=>[u.id,[u.q,u.r]]
 function camStop(){if(CAMF.raf){cancelAnimationFrame(CAMF.raf);CAMF.raf=0}}
 function camUserTook(){if(G&&!isHumanTurn()&&!G.phase){CAMF.paused=true;camStop()}}
 // Medium zoom: hexes about 20 px on a phone and 28 px on a laptop (never below the whole-board view).
-function camMediumZoom(){const S0=(zoom=1,layout(),VIEW==='3d'?CAM.S:SZ);const want=window.innerWidth<700?30:42;const z=Math.max(1,Math.min(ZMAX,want/S0));if(z>1.01){zoom=z;layout()}}
+function camMediumZoom(){const S0=(zoom=1,layout(),VIEW==='3d'?CAM.S:SZ);const want=window.innerWidth<700?30:window.innerHeight*62/1067/* v342: was 42 */;const z=Math.max(1,Math.min(ZMAX,want/S0));if(z>1.01){zoom=z;layout()}}
 // Glide so the given hexes sit in the middle of the board box; returns true when the view moved.
 function camPanTo(hexes,smooth){
   const box=$('#boardbox');if(!box||!box.clientWidth||!hexes.length)return false;
@@ -14618,10 +14647,13 @@ function frameArmy(pid){if(window.FALL_HOLD&&Date.now()<window.FALL_HOLD)return;
   const us=G.units.filter(u=>u.owner===pid&&u.kind!=='wall'&&visibleUnit(u));if(!us.length)return;
   const az=CAM.az;CAM.az=CAM.azT;zoom=1;layout();
   const S=VIEW==='3d'?CAM.S:SZ;let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;
-  const bbox=()=>{x0=1e9;y0=1e9;x1=-1e9;y1=-1e9;const s=VIEW==='3d'?CAM.S:SZ;for(const u of us)for(const [q,r] of cells(u)){const [sx,sy]=screenOf(q,r);x0=Math.min(x0,sx);x1=Math.max(x1,sx);y0=Math.min(y0,sy-(VIEW==='3d'?s*1.9:0));y1=Math.max(y1,sy)}};bbox();
-  // v42: the turn starts at a comfortable hex size (comfyHex) centred on the army, even if the whole army no longer fits on screen
-  const z=Math.max(1,Math.min(ZMAX,comfyHex()/S));
-  zoom=z;layout();bbox();CAM.az=az;
+  /* a unit as it is SEEN: from its feet to the health bar over its head (the badge and the bar keep their size at every zoom), half a hex to each side */
+  const bbox=()=>{x0=1e9;y0=1e9;x1=-1e9;y1=-1e9;const d3=VIEW==='3d',s=d3?CAM.S:SZ;for(const u of us){const up=d3?(typeof figTall==='function'?figTall(u):2.2)*Math.sin(CAM.tilt)*s+56:s;for(const [q,r] of cells(u)){const [sx,sy]=screenOf(q,r);x0=Math.min(x0,sx-s*0.65);x1=Math.max(x1,sx+s*0.65);y0=Math.min(y0,sy-up);y1=Math.max(y1,sy+s*0.5)}}};
+  /* v42: the turn starts at a comfortable hex size (comfyHex) centred on the army. v342 (ours; his word of 30 Dec: units far behind he has to go back for): when the army is split and does not
+     fit at that size, the view pulls back just enough that EVERY unit of his stands whole in the free part; never nearer than comfyHex, never further than the whole board */
+  zoom=Math.max(1,Math.min(ZMAX,comfyHex()/S));layout();bbox();
+  if(window.innerWidth>=700)for(let i=0;i<6&&zoom>1;i++){const f=freeRect(box),k=Math.min(f.width/(x1-x0),f.height/(y1-y0));if(k>=1)break;zoom=Math.max(1,zoom*k*0.995);layout();bbox()}
+  CAM.az=az;
   const br=freeRect(box);
   box.scrollLeft+=(x0+x1)/2-(br.left+br.width/2);box.scrollTop+=(y0+y1)/2-(br.top+br.height/2)}
 function fitBoard(){zoom=1;layout();centerBoard()}
@@ -15164,7 +15196,7 @@ function uxDragDraw(){const d=UX.drag;if(!d||!d.on||!UX.dragTo)return;const u=by
   uxOutline(q,r,ok?'#6ee696':hit?'#ff6161':'#8a8f9c',3,ok?'rgba(110,230,150,.25)':hit?'rgba(255,97,97,.25)':'rgba(140,145,156,.15)');ctx.restore()}
 
 /* ---------- 3. aim shapes: tags on everyone inside, best target first ---------- */
-function uxAimTags(){const u=uxSel();if(!u||!G.amode||!hl.hitIds.size)return;const A=ABIL[G.amode];if(!A)return;const fs=Math.max(11,(VIEW==='3d'?CAM.S:SZ)*0.42);
+function uxAimTags(){const u=uxSel();if(!u||!G.amode||!hl.hitIds.size)return;const A=ABIL[G.amode];if(!A)return;const fs=Math.max(11,Math.min(20,(VIEW==='3d'?CAM.S:SZ)*0.42));
   for(const id of hl.hitIds){const t=byId(id);if(!t||!alive(t))continue;const ally=t.owner>=0&&tm(t.owner)===tm(u.owner);const [x,y]=uxHead(t);
     if(!ally&&RULES.SHELL&&t.st&&t.st.shell>0&&(A.dmg||A.useAtk)){uxPill(x,y-fs*0.9,'SHELL · 0','#cfd3dc','#1a1206',fs);continue}/* v183 a closed Shell takes the hit whole */
     if(ally&&A.heal&&t.st&&t.st.seared>0){uxPill(x,y-fs*0.9,'SEARED · no healing','#ff9a3d','#1a1206',fs);continue}/* v237 */if(ally){if(hostileAbil(A)&&t!==u)uxPill(x,y-fs*0.9,'⚠ ally','#ffb35c','#1a1206',fs);else if(A.heal&&A.overheal&&t.hp>=t.maxhp)uxPill(x,y-fs*0.9,'OVERFLOW → '+((typeof judgedFor==='function'&&A.special!=='radiance'&&judgedFor(t))?judgedFor(t).name+' (judged)':'enemy'),'#ffd766','#1a1206',fs)}
@@ -15175,7 +15207,7 @@ function uxAimTags(){const u=uxSel();if(!u||!G.amode||!hl.hitIds.size)return;con
     else if(A.dmg||A.useAtk){let dm=0;try{dm=hitDmg(u,t,A)}catch(e){dm=0}let dl=null;try{dl=duoLabel(u,t,A)}catch(e){}if(dm>0)uxPill(x,y-fs*0.9,(dm>=t.hp?`KILL (${dm})`:`−${dm}`)+(dl?' '+dl.t:''),dm>=t.hp?'#ff6161':dl?dl.c:'#ffd766','#1a1206',fs)}
     else{let dl=null;try{dl=duoLabel(u,t,A)}catch(e){}if(dl)uxPill(x,y-fs*0.9,dl.t,dl.c,'#1a1206',fs)}}}
 /* v146 telegraphed threats: a number on every move dot = the damage the selected unit would take there next turn; its own hex says here -N or here safe */
-function uxThreatPills(){const u=uxSel();if(!u||G.amode||!THREAT_ON||!hl.moves||!hl.moves.size||hl.ghost)return;if(!dangerHexes())return;const fs=Math.max(10,(VIEW==='3d'?CAM.S:SZ)*0.34);
+function uxThreatPills(){const u=uxSel();if(!u||G.amode||!THREAT_ON||!hl.moves||!hl.moves.size||hl.ghost)return;if(!dangerHexes())return;const fs=Math.max(10,Math.min(18,(VIEW==='3d'?CAM.S:SZ)*0.34));
   for(const k of hl.moves.keys()){const d=DANGER.dmg.get(k);if(!d)continue;const [q,r]=k.split(',').map(Number);const [x,y]=vPos(q,r,0);uxPill(x,y,'−'+d,d>=u.hp?'#ff3b3b':'#8a2323','#fff',fs)}
   {const d=DANGER.dmg.get(key(u.q,u.r))||0;const [x,y]=vPos(u.q,u.r,0);uxPill(x,y+(VIEW==='3d'?CAM.S*0.5:SZ*0.62),d?'here −'+d:'here safe',d?(d>=u.hp?'#ff3b3b':'#8a2323'):'#1f5a2e','#fff',fs)}}
 function uxAimScore(u,k,q,r){let s=0;try{for(const t of abilityTargets(u,k,q,r)){const ally=t.owner>=0&&tm(t.owner)===tm(u.owner);const A=ABIL[k];
@@ -15288,7 +15320,7 @@ function uxGiantFoot(){const u=uxSel();if(!u||u.size!==2||!isHumanTurn()||G.amod
   const cs=cells({q:o.q,r:o.r,dir:o.dir,size:2}),[ax,ay]=vPos(cs[0][0],cs[0][1],0),[bx,by]=vPos(cs[1][0],cs[1][1],0);
   ctx.save();ctx.shadowColor='#ffd766';ctx.shadowBlur=10;for(const [q,r] of cs)uxOutline(q,r,'#ffd766',3,'rgba(255,215,102,.30)');
   ctx.shadowBlur=0;ctx.lineCap='round';ctx.strokeStyle='rgba(255,215,102,.85)';ctx.lineWidth=5;ctx.beginPath();ctx.moveTo(ax,ay);ctx.lineTo(bx,by);ctx.stroke();
-  if(UX.pend){const fs=Math.max(11,(VIEW==='3d'?CAM.S:SZ)*0.36);uxPill((ax+bx)/2,(ay+by)/2-fs*1.4,'tap again to move','#ffd766','#1a1206',fs)}
+  if(UX.pend){const fs=Math.max(11,Math.min(20,(VIEW==='3d'?CAM.S:SZ)*0.36));uxPill((ax+bx)/2,(ay+by)/2-fs*1.4,'tap again to move','#ffd766','#1a1206',fs)}
   ctx.restore()}
 
 
@@ -15773,7 +15805,7 @@ function acamScan(){if(!G||!ACAM.on||screen!=='game'||G.phase)return;const evs=(
    is laid out again), holds, and eases back; a kill zooms deeper and freezes the effects for a heartbeat at the moment of impact. Taps are ignored during a punch. */
 const PUNCH={t0:0,dur:0,depth:0,ox:0,oy:0,freezeUntil:0};
 function punchAt(q,r,depth,dur){if(!ACAM.on||acamReduce())return;const now=performance.now();if(now<PUNCH.t0+PUNCH.dur*0.6&&depth<=PUNCH.depth)return;
-  const [x,y]=vPos(q,r,0.6);vpScroll();PUNCH.ox=x-VP.sx;PUNCH.oy=y-VP.sy;/* v127: CSS px on the viewport canvas */PUNCH.t0=now;PUNCH.dur=dur;PUNCH.depth=depth}
+  const [x,y]=vPos(q,r,0.5);vpScroll();PUNCH.ox=x-VP.sx;PUNCH.oy=y-VP.sy;/* v127: CSS px on the viewport canvas */PUNCH.t0=now;PUNCH.dur=dur;PUNCH.depth=depth}
 function punchApply(now){const els=[cv];if(typeof GL!=='undefined'&&GL&&GL.cv)els.push(GL.cv);const k=(now-PUNCH.t0)/PUNCH.dur;
   const strip=t=>(t||'').replace(/\s*scale\([^)]*\)/g,'').trim();
   if(!(PUNCH.dur>0)||k>=1||k<0){if(PUNCH.on){for(const e of els){e.style.transform=strip(e.style.transform);e.style.transformOrigin=''}PUNCH.on=false}return}
@@ -15793,6 +15825,226 @@ function punchApply(now){const els=[cv];if(typeof GL!=='undefined'&&GL&&GL.cv)el
 {const dv1=drawVFX;drawVFX=function(now){const r=dv1.apply(this,arguments);try{punchApply(now)}catch(e){}return r}}
 // no taps on a board that is zoomed for a moment
 ['pointerdown','click'].forEach(t=>cv.addEventListener(t,e=>{if(PUNCH.on){e.stopImmediatePropagation();e.preventDefault()}},true));
+
+/* v342 TURNS YOU CAN FOLLOW, AND THE CLOSE SHOT.
+   His words, 30 Dec 2026: "When i end my round the bots play too fast and we dont have time to notice anything, its effect after effect and attack after attack, we need
+   to slow everything down." And 29 Dec: the play view at 16.7%, "and then when an attack happens, exactly so, 49%", with only the two in the picture.
+   HOW (ours). The engine settles an action, or a whole start of a round, in one instant. While it does, every event it writes (vfx, floating numbers, banners) is caught
+   here with a copy of the units as they stood at that moment, and cut into SCENES: one walk, one blow, one ability. The scenes are then played one after another: the
+   camera goes there first, the scene plays with the board drawn as it stood THEN, the board takes the result at the moment of impact, a breath follows. Nothing in the
+   game's state changes and nothing waits but the eye. Online games and the tutorial keep their own pace (stgOn).
+   Two parts: CLS = the close shot (art/hex-scale/RECIPE.md section 0), STG = the stage. The rules of the game are not touched. */
+
+/* ---------- 1. THE CLOSE SHOT: the board's own camera, driven by centre, zoom, tilt and turn ---------- */
+const CLS={on:0/* the camera is ours */,close:0/* the shot stands */,full:0,s:null,a:null,b:null,t0:0,D:1,end:null,home:null,face:new Map(),keep:null,fade:1/* 1 = everybody there, 0 = only the pair */,out:0,backAt:0,ft:0,n:0,mat:new Map(),X:null,XN:-1,last:null,
+  share:0.5,tilts:[1.3,1.2,1.1,1,0.92,0.8],sws:[0,0.3,-0.3,0.6,-0.6],room:[0.25,0.45,0.9],near:1.25,far:3,fly:420,msOut:250,msBack:300,msWait:120,num:46};
+const clsNow=()=>performance.now(),clsEase=t=>t<0.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2;
+function clsRect(){return CLS.full?{left:0,top:0,right:innerWidth,bottom:innerHeight,width:innerWidth,height:innerHeight}:freeRect($('#boardbox'))}
+/* the camera as it stands: the world point in the middle of the picture, pixels a unit, tilt, turn */
+function clsRead(){const R=clsRect(),rc=cvRect(),px=(R.left+R.width/2-rc.left-CAM.cx)/CAM.S,py=(R.top+R.height/2-rc.top-CAM.cy)/CAM.S/Math.cos(CAM.tilt),c=Math.cos(CAM.az),s=Math.sin(CAM.az);return {x:px*c+py*s,z:-px*s+py*c,S:CAM.S,tilt:CAM.tilt,az:CAM.az}}
+function clsPut(v){zoom=v.S/(CAM.S/zoom);CAM.az=CAM.azT=v.az;layout();CAM.tilt=CAM.tiltT=v.tilt;camCyFix();const box=$('#boardbox'),R=clsRect(),c=Math.cos(v.az),s=Math.sin(v.az);
+  const at=()=>{const rc=cvRect();return [rc.left+CAM.cx+(v.x*c-v.z*s)*CAM.S-(R.left+R.width/2),rc.top+CAM.cy+(v.x*s+v.z*c)*CAM.S*Math.cos(CAM.tilt)-(R.top+R.height/2)]};
+  let d=at();box.scrollLeft+=d[0];box.scrollTop+=d[1];d=at();CAM.cx-=d[0];CAM.cy-=d[1];if(typeof GL!=='undefined')GL.dirty=true}
+function clsGo(to,ms){const f=CLS.on&&CLS.s?CLS.s:clsRead();let da=to.az-f.az;while(da>Math.PI)da-=2*Math.PI;while(da<-Math.PI)da+=2*Math.PI;CLS.a=f;CLS.b=Object.assign({},to,{az:f.az+da});CLS.t0=clsNow();CLS.D=ms||1;CLS.on=1}
+function clsTick(){const n=clsNow(),d=Math.min(60,n-(CLS.ft||n));CLS.ft=n;
+  /* the others: one number for everybody, it only ever MOVES toward its target, so a second blow in the middle of the return just turns it round */
+  if(CLS.backAt&&n>=CLS.backAt){CLS.out=0;CLS.backAt=0}const to=CLS.out?0:1;
+  if(CLS.fade!==to){CLS.fade=to?Math.min(1,CLS.fade+d/CLS.msBack):Math.max(0,CLS.fade-d/CLS.msOut);GL.dirty=true;if(GL.R&&GL.R.shadowMap)GL.R.shadowMap.needsUpdate=true;for(const m of CLS.mat.values())m.opacity=CLS.fade*(m.userData.op0==null?1:m.userData.op0)}
+  STAND_WIN.keep=CLS.keep&&CLS.fade<=0.5?clsStays:null;
+  if(!CLS.on||!CLS.b)return;const t=Math.min(1,(n-CLS.t0)/CLS.D),e=clsEase(t),v={};for(const k in CLS.b)v[k]=k==='S'?Math.exp(Math.log(CLS.a.S)+(Math.log(CLS.b.S)-Math.log(CLS.a.S))*e):CLS.a[k]+(CLS.b[k]-CLS.a[k])*e;CLS.s=v;clsPut(v);
+  if(t>=1&&CLS.end){const f=CLS.end;CLS.end=null;f()}}
+/* who stays in the picture: the striker, the struck, city walls and built walls */
+const clsStays=u=>!CLS.keep||CLS.keep.has(u.id)||!!u.cityWall||(u.kind==='wall'&&!u.monster&&!u.beast),clsGone=u=>CLS.fade<1&&!clsStays(u);
+function clsMat(m){let g=CLS.mat.get(m);if(!g){g=m.clone();g.onBeforeCompile=m.onBeforeCompile;if(m.hasOwnProperty('customProgramCacheKey'))g.customProgramCacheKey=m.customProgramCacheKey;g.userData=Object.assign({},m.userData,{op0:m.opacity});g.transparent=true;g.depthWrite=true;/* or its inside shows */g.opacity=CLS.fade*m.opacity;CLS.mat.set(m,g)}return g}
+function clsFigFade(fig,on){if(!!fig.userData.clsF===on){if(on)fig.visible=CLS.fade>0.01;return}fig.userData.clsF=on;fig.visible=!on||CLS.fade>0.01;
+  fig.traverse(o=>{if(!o.isMesh)return;if(on){o.userData.clsM=o.material;o.userData.clsS=o.castShadow;o.material=Array.isArray(o.material)?o.material.map(clsMat):clsMat(o.material);o.castShadow=false}else if(o.userData.clsM){o.material=o.userData.clsM;o.castShadow=o.userData.clsS;o.userData.clsM=null}})}
+const clsHead=id=>{const u=stgFind(id);return u?figTall(u)+0.42:1.6};
+/* ---- the seat: which side to look from ---- */
+const clsMid=u=>{const c=cells(u).map(p=>world(p[0],p[1]));return [c.reduce((a,p)=>a+p[0],0)/c.length,c.reduce((a,p)=>a+p[1],0)/c.length]};
+/* what no sight window can open: the fortresses, cliffs, blocks, the statue, mine mouths */
+const CLS_SKIP=/^(tree|bush|oak|pine|wheat|grass|wall[MESTW]|cwall|burnt|fern|flower|totem|grave|thicket|shrub)/;
+function clsExtra(){if(CLS.X&&CLS.XN===GL.landN)return CLS.X;const o=[],B=new THREE.Box3(),by=new Map(),m4=new THREE.Matrix4(),p=new THREE.Vector3(),q=new THREE.Quaternion(),s=new THREE.Vector3(),pos=g=>g&&g.attributes&&g.attributes.position.array;
+  for(const c of (GL.props&&GL.props.children)||[]){B.setFromObject(c);const w=B.max.x-B.min.x,d=B.max.z-B.min.z;if(!(w>0)||w>14)continue;o.push([(B.min.x+B.max.x)/2,B.min.y,(B.min.z+B.max.z)/2,0.45*Math.max(w,d),B.min.y+(B.max.y-B.min.y)*0.8,'base'])}
+  for(const k in LANDM){const M=LANDM[k];if(!M||!M.geo||STAND_WIN.tall.includes(k)||CLS_SKIP.test(k))continue;by.set(pos(M.geo),k);if(M.mir)by.set(pos(M.mir.geo),k)}
+  GL.scene.traverse(m=>{if(!m.isInstancedMesh)return;const k=by.get(pos(m.geometry));if(!k)return;m.geometry.boundingBox||m.geometry.computeBoundingBox();const b=m.geometry.boundingBox;for(let i=0;i<m.count;i++){m.getMatrixAt(i,m4);m4.decompose(p,q,s);const h=(b.max.y-b.min.y)*s.y;if(!(h>1))continue;const c=new THREE.Vector3((b.min.x+b.max.x)/2,0,(b.min.z+b.max.z)/2).applyMatrix4(m4),y=p.y+b.min.y*s.y;o.push([c.x,y,c.z,0.38*Math.max(b.max.x-b.min.x,b.max.z-b.min.z)*s.x,y+h*0.85,'x_'+k])}});CLS.X=o;CLS.XN=GL.landN;return o}
+function clsSolid(m){const near=d=>Math.hypot(d[0]-m[0],d[2]-m[1])-d[3]<29,D=standDrums().filter(near).concat(clsExtra().filter(near));if(LANDM.wallM&&!landPre()){const W=wallPieces();for(const [k,h] of [['wallM',3.25],['wallE',3.1],['wallS',2.7],['wallT',3.7]])for(const t of W[k]){const d=[t[0],t[1],t[2],0.8,t[1]+h,'wall'];if(near(d))D.push(d)}}return D}
+const clsOpens=d=>d[5]==='tree'||d[5]==='wall'||STAND_WIN.tall.includes(d[5]);
+/* nine lines of sight a figure (feet, middle, head x left, middle, right): how many are covered by a drum or by the land */
+function clsCover(m,K,L,D){const Lh=Math.hypot(L.x,L.z),ux=L.x/Lh,uz=L.z/Lh,rx=uz,rz=-ux,up=L.y/Lh,y=landY0(m[0],m[1]);let n=0;for(const e of [-0.45*K,0,0.45*K])for(const o of [0.25*K,1.1*K,2.1*K]){const x0=m[0]+rx*e,z0=m[1]+rz*e;let hit=false;
+    for(const w of D){const dx=w[0]-x0,dz=w[2]-z0,al=dx*ux+dz*uz,ac=Math.abs(dx*rx+dz*rz);if(ac>=w[3]||al<0.3||al>26)continue;const en=Math.max(0.2,al-Math.sqrt(w[3]*w[3]-ac*ac));if(y+o+up*en<w[4]){hit=true;break}}
+    if(!hit)for(let s=0.8;s<18;s+=0.8){const yy=y+o+0.1+up*s;if(yy>10)break;if(landBY(x0+ux*s,z0+uz*s)>yy){hit=true;break}}if(hit)n++}return n}
+/* the clearest seat, nearest to where the player looks from. Seats are asked in the order of what they cost before anything stands in the way, so most are never asked at all. No clear one:
+   the least covered seat whose rest (land, cliffs, fortresses) is clear: the sight windows open the trees, houses and walls there. None: no shot. */
+function clsSeat(a,b,home){const A=clsMid(a),B=clsMid(b),Ka=figTall(a)/2.47,Kb=figTall(b)/2.47,D=clsSolid([(A[0]+B[0])/2,(A[1]+B[1])/2]),az0=a.id===b.id?home:Math.atan2(-(B[1]-A[1]),B[0]-A[0]),L0=[];
+  for(const base of a.id===b.id?[az0]:[az0,az0+Math.PI])for(const sw of CLS.sws)for(const tilt of CLS.tilts){let d=base+sw-home;while(d>Math.PI)d-=2*Math.PI;while(d<-Math.PI)d+=2*Math.PI;const az=base+sw;L0.push({az:home+d,tilt,sw,rest:Math.abs(d)*0.35+Math.abs(sw)*0.9+(CLS.tilts[0]-tilt)*2.2,L:{x:Math.sin(tilt)*Math.sin(az),y:Math.cos(tilt),z:Math.sin(tilt)*Math.cos(az)}})}
+  const cov=(s,W)=>clsCover(A,Ka,s.L,W)+(a.id===b.id?0:clsCover(B,Kb,s.L,W));L0.sort((p,q)=>p.rest-q.rest);let best=null;
+  for(const s of L0){if(best&&best.score<=s.rest)break;s.cov=cov(s,D);s.score=s.cov*1.2+s.rest;if(!best||s.score<best.score)best=s}
+  if(best.cov<=2)return best;const N=D.filter(d=>!clsOpens(d));for(const s of L0){if(s.cov==null)s.cov=cov(s,D);s.score=s.cov*1.2+s.rest}L0.sort((p,q)=>p.score-q.score);const w=L0.find(s=>cov(s,N)<=2);if(w)w.win=1;return w||null}
+/* the shot's view for striker a and struck b (hx = every hex of an area blow), or null: the board stays as it is */
+function clsPlan(a,b,hx,base){if(VIEW!=='3d'||!window.GLON_NOW||typeof landOn!=='function'||!landOn())return null;const area=hx&&hx.length>1;if(!area&&hd(a.q,a.r,b.q,b.r)>CLS.far+(a.size===2||b.size===2?1:0)+(a.beast||b.beast?2:0))return null;
+  const seat=clsSeat(a,b,base.az);if(!seat)return null;const tilt=area?Math.min(seat.tilt,1.0):seat.tilt,c=Math.cos(seat.az),s=Math.sin(seat.az),st=Math.sin(tilt),ct=Math.cos(tilt),W=innerWidth,H=innerHeight,ta=figTall(a),h=Math.max(ta,figTall(b)),rm=CLS.room;
+  const X=[...cells(a),...cells(b),...(hx||[])].map(p=>{const w=world(p[0],p[1]);return [w[0]*c-w[1]*s,(w[0]*s+w[1]*c)*ct-landY0(w[0],w[1])*st]}),xs=X.map(p=>p[0]),ys=X.map(p=>p[1]),x0=Math.min(...xs)-rm[2],x1=Math.max(...xs)+rm[2],y0=Math.min(...ys)-h*st-rm[0],y1=Math.max(...ys)+rm[1];
+  /* the striker, head to lower foot, stands at CLS.share of the screen at every tilt: his height seen at the tilt + his stride (0.53) seen from above */
+  const S=Math.min(W*0.9/(x1-x0),H*0.9/(y1-y0),H*CLS.share/(Math.min(ta,2.7)*st+0.53*ct));if(S<base.S*CLS.near)return null;
+  const mx=(x0+x1)/2,zr=(y0+y1)/2/ct;return {x:mx*c+zr*s,z:-mx*s+zr*c,S,tilt,az:seat.az,share:(Math.min(ta,2.7)*st+0.53*ct)*S/H,cov:seat.cov,win:seat.win||0}}
+function clsBase(){return CLS.home||{S:CAM.S,az:CAM.azT}}
+function clsOpen(p,a,b,ids){const box=$('#boardbox');if(!CLS.home)CLS.home={zoom,S:CAM.S,az:CAM.azT,tilt:TILT_SIDE,sl:box.scrollLeft,st:box.scrollTop};
+  const f=clsRead0();CLS.full=1;window.CLS_ON=1;document.body.classList.add('cine','closeshot');CLS.s=null;CLS.on=0;CLS.close=1;CLS.keep=new Set(ids);CLS.n++;STAND_WIN.kn=CLS.n;CLS.out=1;CLS.backAt=0;CLS.end=null;CLS.face.clear();if(a.id!==b.id){CLS.face.set(a.id,clsMid(b));CLS.face.set(b.id,clsMid(a))}
+  CLS.last={share:p.share,tilt:p.tilt,cov:p.cov,win:p.win,S:p.S};camStop();if(typeof PUNCH!=='undefined')PUNCH.dur=0;clsGo({x:p.x,z:p.z,S:p.S,tilt:p.tilt,az:p.az},CLS.fly);return f}
+/* reading before the frame of the picture changes from the free part to the whole screen settles the clamp of the drag */
+function clsRead0(){vpScroll();return 1}
+/* back to the player's own view, or to a view of `pts` at the same nearness; ms 0 = at once */
+function clsBack(pts,ms,then){const H=CLS.home;if(!CLS.on||!H){if(then)then();return}const box=$('#boardbox');CLS.close=0;document.body.classList.remove('cine','closeshot');
+  const cur=CLS.s?Object.assign({},CLS.s):null;CLS.full=0;
+  /* where the return must end: put the board there, let the drag's own stop have its say, read it, and go back to where the camera is */
+  const place=()=>{zoom=H.zoom;CAM.az=CAM.azT=H.az;layout();CAM.tilt=CAM.tiltT=H.tilt;camCyFix();if(pts&&pts.length){const m=pts.map(p=>screenOf(p[0],p[1])),R=clsRect();box.scrollLeft+=m.reduce((x,p)=>x+p[0],0)/m.length-(R.left+R.width/2);box.scrollTop+=m.reduce((x,p)=>x+p[1],0)/m.length-(R.top+R.height/2)}else{box.scrollLeft=H.sl;box.scrollTop=H.st}};
+  CLS.on=0;place();vpScroll();const sl=box.scrollLeft,st=box.scrollTop,to=clsRead();
+  const fin=()=>{CLS.on=0;CLS.s=CLS.b=null;CLS.home=null;CLS.face.clear();window.CLS_ON=0;zoom=H.zoom;CAM.az=CAM.azT=H.az;layout();CAM.tilt=CAM.tiltT=H.tilt;camCyFix();box.scrollLeft=sl;box.scrollTop=st;GL.dirty=true;if(then)then()};
+  if(!ms||!cur){CLS.out=0;CLS.backAt=0;CLS.fade=1;fin();return}CLS.full=1;CLS.on=1;clsPut(cur);CLS.full=0;CLS.on=0;CLS.s=null;clsGo(to,ms);CLS.backAt=clsNow()+CLS.msWait;CLS.end=fin}
+
+/* ---- the drawing of a shot: only the pair, their health bars, the numbers and the effect ---- */
+{const g0=glUnit;glUnit=function(u,pts,x,z,now,spent){if(!CLS.close&&CLS.fade>=1&&!CLS.mat.size)return g0.apply(this,arguments);const r=g0.call(this,u,pts,x,z,now,CLS.on?false:spent)/* he does not go dark in mid-blow */,out=clsGone(u),f=glFigOf(u);if(f)clsFigFade(f,out);window.INTRO_ON=out?1:0;/* the page skips badge, bar and marks of a unit after glUnit when this is set */return r}}
+{const m0=glMotion;glMotion=function(u,fig,ud,now,t,x,z){const y=m0.apply(this,arguments);if(CLS.on){const f=CLS.face.get(u.id);if(f&&!u.beast&&!(u.anim&&motionOf(u,now)))fig.rotation.y=Math.atan2(f[0]-x,f[1]-z);/* both face each other */if(MOTION.hit.get(u.id))for(const m of glMats(ud,fig))m.emissiveIntensity=u.size===2?0.2:0.35/* near, a figure all red hides the blow */}return y}}
+{const d0=draw3D,none=()=>({moves:new Map(),atk:new Set(),aim:new Set(),range:new Set(),area:new Set(),hitIds:new Set(),ghost:false});draw3D=function(now){clsTick();if(!CLS.close&&CLS.fade>=1){if(CLS.mat.size&&!CLS.on){const r=d0.apply(this,arguments);for(const m of CLS.mat.values())m.dispose();CLS.mat.clear();CLS.keep=null;return r}return d0.apply(this,arguments)}
+  const I=window.INTRO_ON,h=hl,s=G.sel,n=G.inspect;CLS.i0=I;if(CLS.close){window.INTRO_ON=1;hl=none();G.sel=null;G.inspect=null}try{return d0.apply(this,arguments)}finally{window.INTRO_ON=I;hl=h;if(CLS.close){G.sel=s;G.inspect=n}}}}
+{const d0=drawVFX;drawVFX=function(){if(CLS.close)window.INTRO_ON=1;else if(CLS.fade<1)window.INTRO_ON=CLS.i0;return d0.apply(this,arguments)}}
+{const p0=drawProp3D;drawProp3D=function(){if(CLS.close)return;return p0.apply(this,arguments)}}
+{const b0=baseDraw;baseDraw=function(){if(CLS.close)return;return b0.apply(this,arguments)}}
+{const b0=elHexDraw;elHexDraw=function(){if(CLS.close)return;return b0.apply(this,arguments)}}
+{const b0=stonesDraw;stonesDraw=function(){if(CLS.close)return;return b0.apply(this,arguments)}}
+{const b0=phalanxDraw;phalanxDraw=function(){if(CLS.close||CLS.fade<1)return;return b0.apply(this,arguments)}}
+{const b0=kingZoneDraw;kingZoneDraw=function(){if(CLS.close)return;return b0.apply(this,arguments)}}
+{const b0=storyZoneDraw;storyZoneDraw=function(){if(CLS.close)return;return b0.apply(this,arguments)}}
+/* while the camera is ours nobody else moves it */
+{const f0=tiltWanted;tiltWanted=function(){return CLS.on?CAM.tilt:f0.apply(this,arguments)}}
+{const f0=camClamp;camClamp=function(){if(CLS.on)return;return f0.apply(this,arguments)}}
+{const f0=camPanTo;camPanTo=function(){return CLS.on||stgBusy()?false:f0.apply(this,arguments)}}
+{const f0=revealUnit;revealUnit=function(){if(CLS.on)return;return f0.apply(this,arguments)}}
+{const f0=punchAt;punchAt=function(){if(CLS.on)return;return f0.apply(this,arguments)}}
+{const f0=zoomAt;zoomAt=function(){if(CLS.on)return;return f0.apply(this,arguments)}}
+{const f0=frameArmy;frameArmy=function(){if(CLS.on)clsBack(null,0);return f0.apply(this,arguments)}}
+{const f0=camUserTook;camUserTook=function(){if(CLS.on&&!isHumanTurn())clsBack(null,0);return f0.apply(this,arguments)}}
+
+/* ---------- 2. THE STAGE: one thing at a time ---------- */
+/* milliseconds. OLD (v340): 230 after every step, +350 to 900 when the camera moved, +850 to 1300 of slow motion after a kill; everything of a round's start at once.
+   NEW: the breath after a walk; after a blow or an ability with one of the VIEWER's units in it (blow), and between others (far); after a kill or an Ultimate (kill), all counted from the moment
+   the result stands on the board. First tried 500 / 900 / 1200 for everybody: a round of three bots took 65 to 130 seconds; so what does not touch the viewer is shorter, and a long round
+   draws its breath shorter as it goes on (stgTempo): his own losses never under two thirds. The rule "one at a time" is never cut. */
+const STG_MS={glide:300,walk:260,blow:900,far:480,kill:1000,mine:600,mineKill:900,round:350,ann:1000,text:350,num:1500,cap:{ab:850,ult:1700,beast:1300,big:2000,rise:900,tell:700,blow:600}};
+const STG={rec:0,mode:'',scs:null,cs:null,pre:null,before:null,pos:null,abil:0,q:[],cur:null,g:null,after:[],hold:0,fast:0,space:0,fastTok:null,batch:null,view:null,due:[],pan:null,turnDue:null,beat:0,trace:[],swallow:0};
+const STG_OPEN={slash:'blow',bolt:'blow',lob:'blow',chain:'blow',ab:'ab',ult:'ult',bsweep:'beast',bspit:'beast',broar:'beast',btell:'tell',rise:'rise',beast:'big',beastdown:'big',wallfall:'big',collapse:'big',fall:'big',spring:'rise',relic:'rise',well:'rise',wildwave:'big',trapdoor:'rise'};
+const stgLive=()=>!!G&&screen==='game'&&!netOnline()&&!G.tutorial&&!G.phase&&!window.INTRO_ON&&!(window.FALL_HOLD&&Date.now()<window.FALL_HOLD)&&!document.hidden&&!(typeof SIM!=='undefined'&&SIM);
+const stgFast=()=>!!STG.fast||(STG.fastTok!=null&&!!G&&STG.fastTok===G.tok);
+const stgOn=()=>stgLive()&&!stgFast();
+function stgBusy(){return !!STG.cur||STG.q.length>0||!!STG.hold}
+const stgMine=u=>!!u&&u.owner>=0&&!!G.players[u.owner]&&G.players[u.owner].ctrl==='human';
+function stgSnap(){return G.units.map(u=>{const c=Object.assign({},u);delete c.anim;if(u.st)c.st=Object.assign({},u.st);return c})}
+/* ---- catching what the engine writes ---- */
+function stgRec(mode){STG.rec=1;STG.mode=mode;STG.scs=[];STG.cs=null;STG.pre=[];STG.before=stgSnap();STG.pos=new Map(G.units.map(u=>[u.id,[u.q,u.r]]));STG.g=G}
+function stgScene(kind,open){const s=STG.scs.length?stgSnap():STG.before,p=STG.scs[STG.scs.length-1];if(p)p.after=s;const sc={kind,open:open||null,evs:[],nums:[],anns:[],moves:[],before:s,after:null,mode:STG.mode};STG.scs.push(sc);STG.cs=sc;return sc}
+function stgWalks(){const mv=[];for(const u of G.units){const o=STG.pos.get(u.id);if(o&&(o[0]!==u.q||o[1]!==u.r)&&u.kind!=='wall'&&u.anim&&!u.beast)mv.push({id:u.id,fq:o[0],fr:o[1],q:u.q,r:u.r,dur:u.anim.dur||Math.max(320,150*Math.max(1,hd(o[0],o[1],u.q,u.r)))});if(!o||o[0]!==u.q||o[1]!==u.r)STG.pos.set(u.id,[u.q,u.r])}
+  if(!mv.length)return;const c=STG.cs;if(c&&c.kind!=='amb'&&c.kind!=='walk'){c.moves.push(...mv);return}/* a push, a drag: part of the blow */(c&&c.kind==='walk'&&STG.mode==='turn'?c:stgScene('walk')).moves.push(...mv);if(STG.mode!=='turn')STG.cs=null}
+function stgEvent(ev){stgWalks();const k=STG_OPEN[ev.k],c=STG.cs,same=(a,b)=>!!a&&!!b&&a[0]===b[0]&&a[1]===b[1];let join=false;
+  if(k&&c&&c.open){const o=c.open;join=k==='blow'?(same(ev.from,o.from)&&(c.kind==='blow'||c.kind==='ab'||c.kind==='ult')||(STG.abil&&ev.k==='chain')):k==='ab'?(ev.ab===o.ab||ev.shape==='nova'||(STG.abil&&c.kind!=='blow')):k===c.kind}
+  if(k&&!join){const s=stgScene(k,ev);if(STG.pre.length){for(const p of STG.pre)(p.t?s.nums:s.evs).push(p.x);STG.pre=[]}s.evs.push(ev);return}
+  if(c){c.evs.push(ev);return}if(STG.mode!=='turn'){STG.pre.push({x:ev});return}stgScene('amb').evs.push(ev)}
+function stgNumber(n){stgWalks();const c=STG.cs;if(c&&(c.kind!=='amb'||!c.col||c.col===n.color)){if(c.kind==='amb')c.col=n.color;c.nums.push(n);return}if(!c&&STG.mode!=='turn'){STG.pre.push({t:1,x:n});return}const s=stgScene('amb');s.col=n.color;s.nums.push(n)}
+function stgEnd(){stgWalks();if(STG.pre.length){const s=stgScene('amb');for(const p of STG.pre)(p.t?s.nums:s.evs).push(p.x);STG.pre=[]}const L=STG.scs,last=L[L.length-1];if(last)last.after=stgSnap();STG.rec=0;STG.scs=STG.cs=STG.before=null;return L}
+{const f0=vfx;vfx=function(ev){const n=G&&G.fxSeq;const r=f0.apply(this,arguments);if(STG.rec&&ev&&ev.id!=null&&G.fxSeq!==n)stgEvent(ev);return r}}
+{const f0=announce;announce=function(o){const n=G&&G.fxSeq;const r=f0.apply(this,arguments);if(STG.rec&&o&&o.id!=null&&G.fxSeq!==n){stgWalks();(STG.cs||stgScene('amb')).anns.push(o)}return r}}
+{const f0=HOOKS.fx;HOOKS.fx=function(u,text,color){if(!STG.rec)return f0(u,text,color);const c=cells(u);stgNumber({q:c.reduce((s,x)=>s+x[0],0)/c.length,r:c.reduce((s,x)=>s+x[1],0)/c.length,text,color,id:u.id})}}
+/* the calls that are caught: a bot's step, the end of a turn (with the start of the next, and the round's own events), and the player's own blow */
+{const f0=botStep;botStep=function(){if(STG.rec||!stgOn())return f0.apply(this,arguments);stgRec('bot');let r;try{r=f0.apply(this,arguments)}catch(e){STG.rec=0;throw e}const L=stgEnd();if(G===STG.g)stgPlay(L);return r}}
+{const f0=endTurn;endTurn=function(){if(STG.rec||!stgLive())return f0.apply(this,arguments);const own=isHumanTurn();if(own&&stgBusy())stgFlush();if(!own&&stgFast())return f0.apply(this,arguments);if(CLS.on)clsBack(null,0);if(own)STG.r0=clsNow();stgRec('turn');let r;try{r=f0.apply(this,arguments)}catch(e){STG.rec=0;STG.turnDue=null;throw e}
+  const L=stgEnd(),due=STG.turnDue;STG.turnDue=null;if(G!==STG.g){if(due)due();return r}
+  /* the next is a bot: its name and its army first, then what its turn begins with. The next is a person: first the round plays out, then the turn is his */
+  if(due&&!G.over&&!isHumanTurn()){due();stgPlay(L,200)}else{stgPlay(L);if(due)stgAfter(due)}return r}}
+{const h0=HOOKS.turn;HOOKS.turn=function(){if(STG.rec&&STG.mode==='turn'){STG.turnDue=h0;return}return h0.apply(this,arguments)}}
+{const h0=HOOKS.over;HOOKS.over=function(){if(STG.rec||stgBusy()){stgAfter(h0);return}return h0.apply(this,arguments)}}
+for(const nm of ['attack','useAbility','useUlt']){const f0=window[nm];if(typeof f0!=='function')continue;window[nm]=function(){if(STG.rec){const ab=nm!=='attack';if(ab)STG.abil++;try{return f0.apply(this,arguments)}finally{if(ab)STG.abil--}}
+    if(!stgOn()||!isHumanTurn()||!clsAllowed())return f0.apply(this,arguments);if(stgBusy())stgFlush();stgRec('own');STG.abil=nm==='attack'?0:1;let r;try{r=f0.apply(this,arguments)}catch(e){STG.rec=0;STG.abil=0;throw e}STG.abil=0;const L=stgEnd();if(G===STG.g){let any=false;try{for(const s of L){s.plan=stgShot(s);if(s.plan)any=true}}catch(e){any=false}if(any)stgPlay(L)}return r}}/* no close shot for it: it plays as it always did */
+/* an order given by the keyboard while something is still playing: it ends first */
+{const f0=doMove;doMove=function(){if(!STG.rec&&stgBusy()&&!(typeof SIM!=='undefined'&&SIM)&&isHumanTurn())stgFlush();return f0.apply(this,arguments)}}
+{const f0=camStep;camStep=function(){if(stgBusy()){camSnap();return 0}return f0.apply(this,arguments)}}
+{const f0=botLoop;botLoop=function(tok){if(stgBusy()){stgAfter(()=>botLoop(tok));return}return f0.apply(this,arguments)}}
+/* ---- who, where, how much it matters ---- */
+const clsAllowed=()=>VIEW==='3d'&&ACAM.on&&!acamReduce();
+const stgFind=id=>(STG.view||G.units).find(u=>u.id===id);
+const stgAt=(L,q,r)=>L.find(u=>cells(u).some(c=>c[0]===q&&c[1]===r));
+function stgRead(sc){if(sc.struck)return sc;const A=new Map((sc.after||[]).map(u=>[u.id,u]));sc.struck=[];sc.kill=0;sc.mine=0;for(const u of sc.before){const v=A.get(u.id);if(v?(v.hp<u.hp||((v.st&&v.st.frozen||0)>(u.st&&u.st.frozen||0))):(u.hp>0&&!(u.kind==='wall'&&!u.cityWall&&!u.monster&&!u.beast))){sc.struck.push(u);if(!v&&u.kind!=='wall'||!v&&u.monster)sc.kill=1;if(stgMine(u))sc.mine=1}else if(v&&v.hp>u.hp&&stgMine(u))sc.mine=1}
+  if(!sc.evs.some(e=>e.k==='death')&&!sc.struck.some(u=>u.hp>0&&!A.get(u.id)))sc.kill=0;
+  const o=sc.open;sc.by=o&&o.from?stgAt(sc.before,o.from[0],o.from[1]):null;if(sc.by&&stgMine(sc.by))sc.mine=1;
+  let p=[];if(o)for(const c of [o.from,o.to,o.at])if(c&&c.length===2)p.push(c);if(o&&o.cells&&o.cells.length&&o.cells.length<=19)p.push(...o.cells);for(const m of sc.moves){const u=A.get(m.id);if(u&&stgMine(u))sc.mine=1;if(sc.kind==='walk')p.push([m.fq,m.fr],[m.q,m.r])}
+  if(!p.length)for(const u of sc.struck)p.push([u.q,u.r]);if(!p.length)for(const n of sc.nums)p.push([Math.round(n.q),Math.round(n.r)]);if(!p.length)for(const e of sc.evs)if(e.at&&e.at.length===2)p.push(e.at);
+  if(sc.kind==='amb'||sc.kind==='walk'&&sc.moves.length>1){/* many things of the same kind at once: look at the viewer's own when he is in it, else at the first */const own=sc.struck.filter(stgMine).map(u=>[u.q,u.r]);if(own.length)p=own;else if(p.length>2&&stgSpread(p)>9)p=p.slice(0,sc.kind==='walk'?2:1)}
+  sc.pts=p;return sc}
+const stgSpread=p=>Math.max(...p.map(c=>hd(c[0],c[1],p[0][0],p[0][1])));
+/* the close shot is for a blow with one of the viewer's units in it, a kill, or an Ultimate */
+function stgShot(sc){if(!clsAllowed()||!['blow','ab','ult','beast'].includes(sc.kind))return null;stgRead(sc);const o=sc.open,a=sc.by;if(!a)return null;
+  const foes=sc.struck.filter(u=>u.id!==a.id&&u.owner!==a.owner);let b=o.to&&stgAt(sc.before,o.to[0],o.to[1]);if(!b||b.id===a.id||(foes.length&&!foes.some(u=>u.id===b.id)&&sc.kind!=='blow'))b=foes.sort((x,y)=>hd(x.q,x.r,a.q,a.r)-hd(y.q,y.r,a.q,a.r))[0];if(!b||(sc.kind!=='blow'&&!foes.length)||b.kind==='wall'||b.keepOf!=null)return null;/* a wall, a Keep: no portrait of a stone */
+  const A=new Set((sc.after||[]).map(u=>u.id));if(!(stgMine(a)||stgMine(b)||foes.some(stgMine)||sc.kind==='ult'||[b,...foes].some(u=>u.hp>0&&u.kind!=='wall'&&!A.has(u.id))))return null;/* one of the viewer's units, a kill, an Ultimate */
+  let hx=null;if(sc.kind!=='blow'&&o.cells&&o.cells.length>1)hx=o.cells.length<=19?o.cells:foes.flatMap(u=>cells(u));const plan=clsPlan(a,b,hx,clsBase());if(!plan)return null;plan.a=a;plan.b=b;plan.ids=[a.id,b.id,...sc.struck.map(u=>u.id),...sc.moves.map(m=>m.id)];return plan}
+/* ---- playing ---- */
+function stgAfter(f){if(stgBusy())STG.after.push(f);else f()}
+function stgPlay(L,wait){L=L.filter(s=>s.evs.length||s.nums.length||s.moves.length||s.anns.length);if(!L.length)return;STG.g=G;STG.q.push(...L);if(wait)STG.hold=clsNow()+wait;STG.beat=clsNow();if(!STG.cur&&!STG.hold)stgNext()}
+function stgImpact(sc){const o=sc.open;if(!o)return 0;let d=0;for(const e of sc.evs)d=Math.max(d,(typeof fxImpactOf==='function'&&window.GLON_NOW)?fxImpactOf(e):0);if(d)return d;if(sc.kind==='blow')return o.k==='slash'?160:300;if(o.k==='ab'){const F=SIG_FX[o.ab];return F?F.impact*F.dur:280}return sc.kind==='ult'?500:sc.kind==='beast'?700:0}
+const STG_LEN={blow:450,ab:700,ult:1500,beast:1200,tell:700,rise:600,big:1200,amb:320,walk:0};
+function stgNext(){const sc=STG.q.shift();if(!sc){stgDone();return}STG.cur=sc;STG.beat=clsNow();stgRead(sc);STG.view=sc.before;const n=clsNow();sc.t0=n;let cam=0;
+  const loud=sc.kind!=='amb'||sc.struck.length>0||sc.mine;sc.loud=loud;const follow=sc.mode==='own'||(CAMF.on&&!CAMF.paused);let plan=sc.plan===undefined&&follow?(()=>{try{return stgShot(sc)}catch(e){return null}})():sc.plan;
+  if(plan&&follow){clsOpen(plan,plan.a,plan.b,plan.ids);cam=CLS.fly;sc.shot=1;for(const L of [sc.before,sc.after])for(const u of L)if(plan.ids.includes(u.id)){u.moved=u.acted=false}/* the copies only: no 'done' mark on the striker in the picture */}
+  else if(CLS.on){clsBack(sc.mode==='own'||!follow||!sc.pts.length?null:sc.pts,CLS.fly);cam=CLS.fly}
+  else if(follow&&loud&&sc.mode!=='own'&&sc.pts.length&&stgPan(sc.pts))cam=STG_MS.glide;
+  sc.phase='cam';sc.next=n+cam}
+/* a glide when the place is not in the middle of the view; it ends where the drag itself may stand */
+function stgPan(pts){const box=$('#boardbox');if(!box||!box.clientWidth)return false;let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;for(const [q,r] of pts){const [a,b]=screenOf(q,r);x0=Math.min(x0,a);x1=Math.max(x1,a);y0=Math.min(y0,b);y1=Math.max(y1,b)}const R=freeRect(box),mx=R.width*0.18,my=R.height*0.18;
+  if(x0>=R.left+mx&&x1<=R.right-mx&&y0>=R.top+my&&y1<=R.bottom-my)return false;camStop();const sl=box.scrollLeft,st=box.scrollTop;box.scrollLeft=sl+(x0+x1)/2-(R.left+R.width/2);box.scrollTop=st+(y0+y1)/2-(R.top+R.height/2);vpScroll();const tl=box.scrollLeft,tt=box.scrollTop;if(Math.hypot(tl-sl,tt-st)<4)return false;if(acamReduce())return true;box.scrollLeft=sl;box.scrollTop=st;STG.pan={sl,st,tl,tt,t0:clsNow()};return true}
+/* a banner may stand through the camera's way and a walk, never over a blow */
+function stgHush(){ANN.q.length=0;clearTimeout(ANN.t);ANN.cur=null;const el=$('#annBanner');if(el){el.classList.remove('show');el.hidden=true}}
+function stgStart(sc,now){if(sc.kind!=='walk'&&sc.kind!=='amb'&&ANN.cur)stgHush();sc.phase='play';sc.T=now;sc.imp=stgImpact(sc);STG.batch=sc.evs.slice().sort((a,b)=>a.id-b.id);
+  let end=STG_LEN[sc.kind]||0;const seen={};sc.nums.forEach((m,i)=>{const j=seen[m.id]=(seen[m.id]||0)+1,t=sc.imp+(CLS.close?Math.min(3,j-1)*STG_MS.text:0);STG.due.push({t:now+t,m,row:j-1,side:CLS.close?clsHead(m.id):0});end=Math.max(end,t+300)});
+  for(const m of sc.moves)end=Math.max(end,(sc.kind==='walk'?0:sc.imp)+m.dur);if(sc.kind==='walk')stgResult(sc,now);sc.next=now+Math.max(end,sc.imp+250)}
+/* the moment of impact: the board takes the result; a push slides the pushed */
+function stgResult(sc,now){sc.hit=1;sc.hitT=now;STG.view=sc.after;for(const m of sc.moves){const u=sc.after.find(x=>x.id===m.id);if(u){u.anim={fq:m.fq,fr:m.fr,t0:now,dur:m.dur}}}GL.dirty=true}
+/* the clock of the round: it starts when a person ends his turn */
+function stgTempo(){const t=STG.r0?(clsNow()-STG.r0)/1000:0;return t<15?1:t<25?0.75:t<35?0.55:0.4}
+function stgBreath(sc){const M=STG_MS,k=stgTempo();if(sc.mode==='own')return sc.shot?(sc.kill?M.mineKill:M.mine):0;if(sc.kind==='walk')return M.walk*k;if(sc.kind==='amb')return sc.mine?M.round*k:0;if(sc.kill||sc.kind==='ult')return M.kill*(sc.mine?Math.max(k,0.67):k);if(sc.kind==='rise'||sc.kind==='tell')return M.round*k;return sc.mine?M.blow*Math.max(k,0.67):M.far*k}
+function stgTick(){const now=clsNow();if(STG.g&&STG.g!==G&&(STG.cur||STG.q.length||STG.hold)){stgDrop();return}if(!G||G.paused)return;
+  if(STG.pan){const p=STG.pan,box=$('#boardbox'),t=Math.min(1,(now-p.t0)/STG_MS.glide),e=t<0.5?2*t*t:1-Math.pow(-2*t+2,2)/2;box.scrollLeft=p.sl+(p.tl-p.sl)*e;box.scrollTop=p.st+(p.tt-p.st)*e;if(t>=1)STG.pan=null}
+  if(STG.due.length)STG.due=STG.due.filter(d=>{if(now<d.t)return true;fxs.push({q:d.m.q,r:d.m.r,text:d.m.text,color:d.m.color,t0:now,ms:STG_MS.num,row:Math.min(3,d.row),side:d.side});return false});
+  if(STG.hold){if(now<STG.hold)return;STG.hold=0;if(!STG.cur)stgNext();return}const sc=STG.cur;if(!sc)return;
+  if(sc.phase==='cam'){if(now>=sc.next)stgStart(sc,now);return}
+  if(sc.phase==='play'){if(!sc.hit&&now>=sc.T+sc.imp)stgResult(sc,now);const W=window.MOMENT_HOLD||0;if(now<sc.next||(sc.kind!=='walk'&&Date.now()<W&&now<sc.T+sc.imp+(sc.mode==='own'?2000:(STG_MS.cap[sc.kind]||600)*Math.max(0.6,stgTempo())))||(sc.kill&&now<Math.min(ACAM.slowUntil,sc.T+sc.imp+600)))return;/* the big effects hold the stage until they have been seen, not until their last spark is out */sc.end=now;sc.phase='breath';window.MOMENT_HOLD=0;sc.next=sc.kind==='walk'?now+stgBreath(sc):sc.anns.length&&ANN.on?now+150:Math.max(now+(stgBreath(sc)?120:0),sc.hitT+stgBreath(sc));/* the breath is counted from the moment the result stands on the board */sc.ai=0;return}
+  if(now<sc.next)return;
+  /* the banners of the scene stand after it, one by one, never over a blow */
+  if(ANN.on&&sc.ai<sc.anns.length){if(sc.ai)stgHush();if(CLS.on&&CLS.close){clsBack(null,CLS.fly);sc.next=now+CLS.fly;return}const e=sc.anns[sc.ai++];annSeen=Math.max(annSeen,e.id);STG.beat=now;try{annQueue(e)}catch(x){}window.MOMENT_HOLD=0;sc.next=now+STG_MS.ann*Math.max(0.65,stgTempo());return}
+  for(const e of sc.anns)annSeen=Math.max(annSeen,e.id);
+  sc.gone=now;STG.trace.push({k:sc.kind,m:sc.mode,ab:sc.open&&sc.open.ab||'',shot:sc.shot||0,kill:sc.kill,mine:sc.mine,t0:sc.t0,T:sc.T,hit:sc.hitT,end:sc.end,gone:now,n:sc.nums.length,anns:sc.anns.length,share:sc.shot&&CLS.last?CLS.last.share:0});if(STG.trace.length>400)STG.trace.shift();STG.cur=null;stgNext()}
+/* everything has been seen: the board draws the true state again */
+function stgSettle(){STG.view=null;STG.batch=null;STG.cur=null;STG.q=[];STG.hold=0;STG.pan=null;if(G){const id=G.fxSeq||0;fxSeen=Math.max(fxSeen,id);annSeen=Math.max(annSeen,id);ACAM.seen=Math.max(ACAM.seen,id);CAMF.seq=id}FXPEND=[];FXSNAP=null}
+function stgDone(){const own=STG.last==='own'||!G||isHumanTurn();stgSettle();const L=STG.after;STG.after=[];
+  if(CLS.on&&(own||L.length===0||G.over))clsBack(null,CLS.fly);/* a bot's next step may be another shot: the camera waits there for it (stgIdle) */else if(CLS.on)STG.idle=clsNow()+400;for(const f of L)f()}
+function stgDrop(){STG.batch=null;STG.view=null;STG.cur=null;STG.q=[];STG.hold=0;STG.pan=null;STG.due=[];STG.after=[];STG.turnDue=null;if(CLS.on)clsBack(null,0)}
+/* the rest at once, as before v342 */
+function stgFlush(){if(!stgBusy())return;const L=[...(STG.cur?[STG.cur]:[]),...STG.q],evs=[],now=clsNow();for(const s of L){if(!s.T)evs.push(...s.evs);if(!s.T)for(const m of s.nums)fxs.push({q:m.q,r:m.r,text:m.text,color:m.color,t0:now});for(const e of s.anns.slice(s.ai||0))if(ANN.on)try{annQueue(e)}catch(x){}}
+  for(const d of STG.due)fxs.push({q:d.m.q,r:d.m.r,text:d.m.text,color:d.m.color,t0:now});STG.due=[];if(L.length){const s=L[L.length-1];if(s.kind==='walk'&&!s.T)for(const m of s.moves){const u=byId(m.id);if(u)u.anim={fq:m.fq,fr:m.fr,t0:now,dur:m.dur}}}
+  const A=STG.after;STG.after=[];stgSettle();if(evs.length)STG.batch=evs.sort((a,b)=>a.id-b.id);if(CLS.on)clsBack(null,150);for(const f of A)f()}
+/* the board is drawn as it stood in the scene; the effects layer is handed the scene's own events */
+{const d0=draw;draw=function(now){try{stgTick();if(STG.idle&&clsNow()>STG.idle){STG.idle=0;if(CLS.on&&CLS.close&&!stgBusy())clsBack(null,CLS.fly)}stgBtn()}catch(e){if(typeof guardLog==='function')guardLog('stage',e.message,e.stack);const A=STG.after;stgDrop();for(const f of A)f()}
+  if(!STG.view||!G||STG.g!==G)return d0.apply(this,arguments);const U=G.units;G.units=STG.view;try{return d0.apply(this,arguments)}finally{G.units=U}}}
+{const d0=drawVFX;drawVFX=function(){if(!STG.batch&&!stgBusy())return d0.apply(this,arguments);const B=STG.batch||[],F=G.fxLog,A=G.annLog,s=fxSeen,a=ACAM.seen;STG.batch=null;if(B.length){fxSeen=ACAM.seen=B[0].id-1}G.fxLog=B;G.annLog=[];try{return d0.apply(this,arguments)}finally{G.fxLog=F;G.annLog=A;fxSeen=Math.max(s,fxSeen);ACAM.seen=Math.max(a,ACAM.seen)}}}
+/* a hidden tab draws nothing: nobody watches, so nothing waits. And no scene may ever hold the game. */
+setInterval(()=>{if(!stgBusy()||(G&&G.paused))return;if(document.hidden||clsNow()-STG.beat>15000){if(!document.hidden&&typeof guardLog==='function')guardLog('stage','a scene did not end: '+(STG.cur?STG.cur.kind+' '+STG.cur.phase:'wait'));stgFlush()}},500);
+
+/* ---------- 3. THE PLAYER KEEPS CONTROL: hold Space, or the Faster button beside the turn's name ---------- */
+function stgBtn(){let b=STG.btn;if(!b){const c=$('#curChip');if(!c)return;b=STG.btn=document.createElement('button');b.id='fasterBtn';b.type='button';b.className='btn sm';b.textContent='Faster ▸▸';b.title='Plays the rest of this turn fast (or hold Space)';b.hidden=true;c.insertAdjacentElement('afterend',b);b.onclick=e=>{e.stopPropagation();b.blur();STG.fastTok=STG.fastTok===G.tok?null:G.tok;if(stgFast())stgFlush();stgBtn()}}
+  const show=stgLive()&&!G.over&&!isHumanTurn();if(b.hidden===show)b.hidden=!show;const on=show&&stgFast();if(b._on!==on){b._on=on;b.classList.toggle('primary',on);b.setAttribute('aria-pressed',on?'true':'false')}}
+const stgTyping=e=>!!(e.target&&e.target.closest&&e.target.closest('input,textarea,select,[contenteditable]'))||!$('#overlay').hidden;
+window.addEventListener('keydown',e=>{if(e.key!==' '||!G||screen!=='game'||stgTyping(e))return;const mineTurn=isHumanTurn()&&!stgBusy();if(mineTurn&&!STG.space)return;e.preventDefault();e.stopImmediatePropagation();if(STG.space||!stgLive())return;STG.space=1;if(isHumanTurn()){stgFlush();return}STG.fast=1;stgFlush()},true);
+window.addEventListener('keyup',e=>{if(e.key!==' '||!STG.space)return;STG.space=0;STG.fast=0;e.preventDefault();e.stopImmediatePropagation()},true);
+window.addEventListener('blur',()=>{STG.space=0;STG.fast=0});
+/* a press on the board or on End turn while your own blow, or the round before your turn, is still playing: it finishes at once, and the press does nothing else */
+window.addEventListener('pointerdown',e=>{STG.swallow=0;if(!G||screen!=='game'||!stgBusy()||!isHumanTurn()||!e.target.closest||!e.target.closest('#boardbox,#dock,#endBtn,#ultBtn,#undoBtn'))return;STG.swallow=1;e.preventDefault();e.stopImmediatePropagation();stgFlush()},true);
+window.addEventListener('click',e=>{if(!STG.swallow)return;STG.swallow=0;e.preventDefault();e.stopImmediatePropagation()},true);
 
 /* v126 GUARD (owner 23 Oct 2026: "the game crashed again while I was trying to play; do whatever it takes to make it not glitch all the time").
    Two jobs. (1) RECORD: every error, every frame stall, the player's last actions and the device state go into a ring buffer in localStorage,
